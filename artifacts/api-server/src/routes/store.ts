@@ -458,7 +458,7 @@ function adminSettingsResponse(store: Store) {
     supportEmail: store.supportEmail,
     emailFromName: store.emailFromName,
     emailFromEmail: store.emailFromEmail,
-    emailConfigured: isSendLibertyConfigured() && isRealEmail(store.emailFromEmail),
+    emailConfigured: isSendLibertyConfigured(),
     paymentProvider: store.paymentProvider === "paystack" ? "paystack" : "none",
     paymentConfigured: store.paymentProvider === "paystack" && Boolean(process.env.PAYSTACK_SECRET_KEY?.trim()),
   });
@@ -1174,10 +1174,11 @@ router.post("/support/tickets", async (req, res): Promise<void> => {
   }).returning();
   if (initialMessage) {
     const messageText = parsed.data.message.trim();
-    const emailStatus = isRealEmail(store.supportEmail) ? await sendLibertyEmail({
+    const inbox = store.supportEmail || store.ownerEmail;
+    const emailStatus = isRealEmail(inbox) ? await sendLibertyEmail({
       fromName: store.emailFromName,
       fromEmail: store.emailFromEmail,
-      to: store.supportEmail,
+      to: inbox,
       replyTo: parsed.data.email.trim().toLowerCase(),
       subject: `New support request: ${ticket.subject}`,
       text: `${ticket.customerName} sent a new support request.\n\n${messageText}`,
@@ -1265,10 +1266,11 @@ router.post("/support/tickets/:ticketId/messages", async (req, res): Promise<voi
   }).returning();
   if (customerMessage) {
     const messageText = body.data.message.trim();
-    const emailStatus = isRealEmail(store.supportEmail) ? await sendLibertyEmail({
+    const inbox = store.supportEmail || store.ownerEmail;
+    const emailStatus = isRealEmail(inbox) ? await sendLibertyEmail({
       fromName: store.emailFromName,
       fromEmail: store.emailFromEmail,
-      to: store.supportEmail,
+      to: inbox,
       replyTo: ticket.email,
       subject: `Customer replied: ${ticket.subject}`,
       text: `${ticket.customerName} replied to support ticket #${ticket.id}.\n\n${messageText}`,
@@ -1358,8 +1360,7 @@ router.post("/admin/access/request-code", async (req, res): Promise<void> => {
   const identity = await requireStoreAdminIdentity(req, res, store);
   if (!identity) return;
   const secret = process.env.SESSION_SECRET;
-  const fromEmail = store.emailFromEmail || store.ownerEmail;
-  if (!secret || !isSendLibertyConfigured() || !isRealEmail(fromEmail)) {
+  if (!secret || !isSendLibertyConfigured()) {
     res.status(503).json({ error: "Admin email verification is not configured for this store" });
     return;
   }
@@ -1377,7 +1378,7 @@ router.post("/admin/access/request-code", async (req, res): Promise<void> => {
   const expiresAt = new Date(now.getTime() + ADMIN_CODE_TTL_MS);
   const status = await sendLibertyEmail({
     fromName: store.emailFromName,
-    fromEmail,
+    fromEmail: store.emailFromEmail,
     to: identity.email,
     replyTo: safeReplyTo(store.supportEmail),
     subject: `${store.name} admin verification code`,
@@ -1675,7 +1676,7 @@ router.post("/admin/settings/email/test", async (req, res): Promise<void> => {
     message: status === "sent"
       ? "Test email accepted by Send Liberty."
       : status === "not_configured"
-        ? "Set the Send Liberty API key in Replit Secrets and save a verified sender address first."
+        ? "Set the SENDLIBERTY_API_KEY variable on the service first."
         : "Send Liberty did not accept the test email. Check the provider account and sender address.",
   });
   if (status !== "sent") {
