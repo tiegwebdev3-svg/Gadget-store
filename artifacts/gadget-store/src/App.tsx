@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ClerkProvider, Show, SignIn, SignUp, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Box, Check, ChevronDown,
   CircleAlert, CreditCard, Headphones, Heart, LoaderCircle, LockKeyhole, Menu, MessageCircle,
@@ -33,56 +30,11 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminOrder, AdminProductInput, AdminProductUpdate, Product, Specification, AdminStoreSettingsUpdateCurrency } from '@workspace/api-client-react';
 import { Link, Route, Router as WouterRouter, Switch, useLocation, useRoute } from 'wouter';
+import { ForgotPasswordPage, SignInPage, SignOutButton, SignUpPage, useStaffSession } from './auth';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 setStoreSlug(import.meta.env.VITE_STORE_SLUG?.trim() || 'gadget-store');
-// Without a Clerk key the shop still runs; only staff sign-in is switched off.
-const authEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const clerkPubKey = authEnabled && publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-  },
-  variables: {
-    colorPrimary: '#bd8f2f', colorForeground: '#252a34', colorMutedForeground: '#777d86',
-    colorDanger: '#b84d43', colorBackground: '#fffdf8', colorInput: '#fffdf8',
-    colorInputForeground: '#252a34', colorNeutral: '#252a34', fontFamily: 'DM Sans',
-    borderRadius: '0.75rem',
-  },
-  elements: {
-    rootBox: 'w-full max-w-[440px] flex justify-center',
-    cardBox: 'bg-[#fffdf8] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#252a34] font-semibold',
-    headerSubtitle: 'text-[#777d86]',
-    socialButtonsBlockButtonText: 'text-[#252a34]',
-    formFieldLabel: 'text-[#343945]',
-    footerActionLink: 'text-[#87631f]',
-    footerActionText: 'text-[#777d86]',
-    dividerText: 'text-[#777d86]',
-    identityPreviewEditButton: 'text-[#87631f]',
-    formFieldSuccessText: 'text-emerald-700',
-    alertText: 'text-[#343945]',
-    logoBox: 'mb-2',
-    logoImage: 'max-h-10',
-    socialButtonsBlockButton: 'border-[#e4ddcf] bg-[#fffdf8]',
-    formButtonPrimary: 'bg-[#252a34] hover:bg-[#414752]',
-    formFieldInput: 'border-[#e4ddcf] bg-[#fffdf8] text-[#252a34]',
-    footerAction: 'border-t border-[#eee8dd]',
-    dividerLine: 'bg-[#e4ddcf]',
-    alert: 'border-[#e4ddcf]',
-    otpCodeFieldInput: 'border-[#e4ddcf] bg-[#fffdf8] text-[#252a34]',
-    formFieldRow: 'mb-4',
-    main: 'text-[#252a34]',
-  },
-};
 function stripBase(path: string) {
   return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || '/' : path;
 }
@@ -173,7 +125,7 @@ function StoreHeader() {
           <Link href="/category/all" data-testid="link-category-all">Shop all</Link>
           {cats.data?.map((c) => <Link key={c.id} href={`/category/${c.slug}`} data-testid={`link-category-${c.slug}`}>{c.name}</Link>)}
           <Link href="/support" className="nav-help">Help & order tracking <ArrowUpRight size={13} /></Link>
-           {authEnabled && <Show when="signed-in"><AdminModeLink /></Show>}
+           <AdminModeLink />
         </div>
       </nav>
     </header>
@@ -181,8 +133,8 @@ function StoreHeader() {
   </>;
 }
 function AdminModeLink() {
-  const access = useGetAdminAccessStatus();
-  if (!access.data?.emailMasked) return null;
+  const session = useStaffSession();
+  if (!session.data?.email) return null;
   return <Link href="/admin" className="nav-help" data-testid="link-admin-mode">Admin Mode <ArrowUpRight size={13} /></Link>;
 }
 function HistoryBackButton({ fallback = '/' }: { fallback?: string }) {
@@ -393,12 +345,11 @@ function SupportTicketPage() {
   };
   return <StoreShell><div className="page-shell ticket-page">{!token ? <div className="private-card"><LockKeyhole size={28} /><span className="eyebrow">Private ticket</span><h1>Open your conversation</h1><p>Use the private access token from when the ticket was created. We can’t show ticket details without it.</p><form onSubmit={(e) => { e.preventDefault(); if (manual.trim()) { window.sessionStorage.setItem(`gadget-ticket-${id}`, manual.trim()); setToken(manual.trim()); } }}><Field label="Ticket access token"><input required minLength={32} value={manual} onChange={(e) => setManual(e.target.value)} data-testid="input-ticket-access-token" /></Field><button className="button button-dark button-wide" data-testid="button-open-ticket">Open conversation <ArrowRight size={15} /></button></form><Link href="/support" className="text-link">Back to support</Link></div> : ticket.isLoading ? <Loading label="Opening private conversation" /> : ticket.isError ? <QueryError error={ticket.error} retry={() => ticket.refetch()} /> : ticket.data ? <><div className="ticket-header"><Link href="/support" className="back-link"><ArrowLeft size={15} /> Support</Link><span className="status-pill">{human(ticket.data.status)}</span><h1>{ticket.data.subject}</h1><span>Ticket #{ticket.data.id} · Created {new Date(ticket.data.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}</span>{ticket.data.unreadCount > 0 && <Notice kind="info">{ticket.data.unreadCount} unread response{ticket.data.unreadCount === 1 ? '' : 's'} from the team.</Notice>}</div><section className="conversation"><div className="conversation-top"><div><span className="eyebrow">Your conversation</span><h2>Messages</h2></div><span><LockKeyhole size={14} /> Private to you</span></div>{ticket.data.messages.length ? <div className="message-list">{ticket.data.messages.map((item) => <article key={item.id} className={`message-bubble ${item.sender === 'customer' ? 'mine' : ''}`} data-testid={`message-${item.id}`}><span>{human(item.sender)}</span><p>{item.body}</p><time>{new Date(item.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</time></article>)}</div> : <div className="empty-panel">No messages yet.</div>}<form className="reply-form" onSubmit={send}><textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Write a reply…" data-testid="input-ticket-reply" /><button className="button button-dark" disabled={reply.isPending || !message.trim()} data-testid="button-send-reply">{reply.isPending ? 'Sending…' : <>Send reply <ArrowRight size={15} /></>}</button></form>{reply.isError && <Notice kind="error">{errorText(reply.error)}</Notice>}</section></> : null}</div></StoreShell>;
 }
-function AuthUnavailable() {
-  return <div className="app-config-error"><h1>Staff sign-in is not set up yet</h1><p>Add the Clerk keys to this service to turn on the admin area.</p><Link href="/">Back to the shop</Link></div>;
-}
 function AdminGuard({ children }: { children: ReactNode }) {
-  if (!authEnabled) return <AuthUnavailable />;
-  return <><Show when="signed-in"><AdminAccessGate>{children}</AdminAccessGate></Show><Show when="signed-out"><div className="admin-auth-wall"><span className="brand-mark">G</span><span className="eyebrow">Gadget Store team</span><h1>Sign in to manage your store</h1><p>Store operations are available to authorised team members.</p><Link href="/sign-in" className="button button-dark" data-testid="link-admin-sign-in">Sign in securely <ArrowRight size={15} /></Link><Link href="/" className="text-link">Return to the storefront</Link></div></Show></>;
+  const session = useStaffSession();
+  if (session.isLoading) return <div className="admin-auth-wall"><div className="access-skeleton" /><p>Checking your sign-in…</p></div>;
+  if (session.data?.email) return <AdminAccessGate>{children}</AdminAccessGate>;
+  return <div className="admin-auth-wall"><span className="brand-mark">G</span><span className="eyebrow">Gadget Store team</span><h1>Sign in to manage your store</h1><p>Store operations are available to authorised team members.</p><Link href="/sign-in" className="button button-dark" data-testid="link-admin-sign-in">Sign in securely <ArrowRight size={15} /></Link><Link href="/" className="text-link">Return to the storefront</Link></div>;
 }
 function AdminAccessGate({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -445,7 +396,7 @@ function AdminShell({ children, title, eyebrow = 'Store operations' }: { childre
       <Link className={location === '/admin/customers' ? 'active' : ''} href="/admin/customers"><BadgeCheck size={17} /> Customers</Link>
       <Link className={location === '/admin/reviews' ? 'active' : ''} href="/admin/reviews"><Star size={17} /> Reviews</Link>
       <Link className={location === '/admin/settings' ? 'active' : ''} href="/admin/settings"><Settings size={17} /> Settings</Link>
-      <div className="admin-sidebar-bottom"><Link href="/"><ArrowLeft size={16} /> Back to storefront</Link><span><ShieldCheck size={15} /> Protected by email verification</span></div>
+      <div className="admin-sidebar-bottom"><SignOutButton /><Link href="/"><ArrowLeft size={16} /> Back to storefront</Link><span><ShieldCheck size={15} /> Protected by email verification</span></div>
     </aside>
     <main className="admin-main">
       <header className="admin-topbar">
@@ -702,28 +653,6 @@ function AdminProducts() {
   const busy = create.isPending || update.isPending || uploading;
   return <AdminShell title="Products" eyebrow="Catalog management"><section className="admin-table-card"><div className="admin-table-heading"><div><span className="eyebrow">Catalog</span><h2>Products and publication status</h2></div><button className="button button-dark" onClick={openCreate} data-testid="button-create-product"><Plus size={16} /> Add product</button></div>{products.isLoading ? <Loading label="Loading catalog" /> : products.isError ? <AdminForbidden error={products.error} retry={() => products.refetch()} /> : products.data?.length ? <div className="table-scroll"><table><thead><tr><th>Product</th><th>Category</th><th>Condition</th><th>Price</th><th>Stock</th><th>Visibility</th><th></th></tr></thead><tbody>{products.data.map((p) => <tr key={p.id} data-testid={`row-admin-product-${p.id}`}><td><span className="admin-product-name">{p.imageUrl && <Image src={p.imageUrl} alt={p.name} className="admin-product-thumb" />}<span><b>{p.name}</b><small>{p.brand} · {p.slug}</small></span></span></td><td>{p.category}</td><td>{human(p.condition)}</td><td>{formatMoney(p.priceMinor)}</td><td><span className={p.stock < 5 ? 'stock-out' : 'stock-ok'}>{p.stock}</span></td><td><span className={`status-tag ${p.published ? 'paid' : 'pending'}`}>{p.published ? 'Published' : 'Draft'}</span></td><td><button className="table-action" onClick={() => openEdit(p)} data-testid={`button-edit-product-${p.id}`}>Edit</button><button className="table-action" onClick={() => { if (window.confirm(`Delete ${p.name}?`)) remove.mutate({ productId: p.id }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getListAdminProductsQueryKey() }); qc.invalidateQueries({ queryKey: getListProductsQueryKey() }); } }); }} data-testid={`button-delete-product-${p.id}`}>Delete</button></td></tr>)}</tbody></table></div> : <div className="empty-panel"><Box size={26} /><h3>No catalog items yet</h3><p>Add verified product details and images before publishing.</p></div>}</section>{creating && <div className="modal-backdrop" role="presentation"><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-form-title"><div className="modal-heading"><div><span className="eyebrow">{editing ? 'Update catalog' : 'New catalog item'}</span><h2 id="product-form-title">{editing ? 'Edit product' : 'Add a product'}</h2></div><button className="icon-button" onClick={close} aria-label="Close form" data-testid="button-close-product-form"><X /></button></div><form onSubmit={save}><div className="form-two"><Field label="Product name"><input required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="input-product-name" /></Field><Field label="Slug"><input required minLength={2} disabled={!!editing} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} data-testid="input-product-slug" /></Field></div><div className="form-two"><Field label="Brand"><input value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} data-testid="input-product-brand" /></Field><Field label="Category"><select required value={form.categorySlug} onChange={(e) => setForm({ ...form, categorySlug: e.target.value })} data-testid="select-product-category"><option value="">Choose category</option>{cats.data?.map((cat) => <option key={cat.id} value={cat.slug}>{cat.name}</option>)}</select></Field></div><Field label="Description"><textarea required rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} data-testid="input-product-description" /></Field><div className="upload-panel"><div><b>Product images</b><p>JPEG, PNG, WebP or AVIF · up to 10 MB each</p></div><label className="button button-light upload-button">Choose images<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(e) => { void uploadImages(e.target.files); e.currentTarget.value = ''; }} data-testid="input-product-images" /></label>{uploading && <Notice kind="info">{uploadProgress}</Notice>}{uploadError && <Notice kind="error">{uploadError}</Notice>}{images.length > 0 && <div className="upload-gallery">{images.map((image, index) => <div className={`upload-image ${index === 0 ? 'primary' : ''}`} key={`${image}-${index}`}><Image src={image} alt={`Product gallery image ${index + 1}`} /><div>{index === 0 ? <span className="status-tag paid">Primary</span> : <button type="button" className="table-action" onClick={() => setImages((current) => [current[index], ...current.filter((_, i) => i !== index)])}>Make primary</button>}<button type="button" className="table-action" onClick={() => setImages((current) => current.filter((_, i) => i !== index))} aria-label={`Remove image ${index + 1}`}>Remove</button>{index > 0 && <button type="button" className="table-action" onClick={() => setImages((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move image ${index + 1} earlier`}>Move earlier</button>}</div></div>)}</div>}</div><div className="form-three"><Field label={`Price (${window.localStorage.getItem('gadget-store-currency') || 'USD'})`}><input type="number" min="0" step="0.01" required value={form.priceMinor / 100 || ''} onChange={(e) => setForm({ ...form, priceMinor: Math.round(Number(e.target.value) * 100) })} data-testid="input-product-price" /></Field><Field label="Compare-at price"><input type="number" min="0" step="0.01" value={form.compareAtMinor === null ? '' : form.compareAtMinor / 100} onChange={(e) => setForm({ ...form, compareAtMinor: e.target.value ? Math.round(Number(e.target.value) * 100) : null })} data-testid="input-product-compare-price" /></Field><Field label="Stock"><input type="number" min="0" step="1" required value={form.stock} onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })} data-testid="input-product-stock" /></Field></div><div className="form-two"><Field label="Condition"><select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as typeof blankProduct.condition })} data-testid="select-product-condition"><option value="new">New</option><option value="refurbished">Refurbished</option><option value="open_box">Open box</option></select></Field><div className="product-checks"><label className="checkbox-field"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} data-testid="input-product-featured" /> Feature on storefront</label><label className="checkbox-field"><input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} data-testid="input-product-published" /> Publish product</label></div></div><Field label="Specifications (one per line: Label: Value)"><textarea rows={3} value={specText} onChange={(e) => setSpecText(e.target.value)} placeholder={'Storage: 256GB\\nDisplay: 6.1 inch'} data-testid="input-product-specifications" /></Field>{form.published && images.length === 0 && <Notice kind="error">Add at least one verified image before publishing this item.</Notice>}{(create.isError || update.isError) && (isForbidden(create.error || update.error) ? <AdminForbidden error={create.error || update.error} retry={() => products.refetch()} /> : <Notice kind="error">{errorText(create.error || update.error)}</Notice>)}{remove.isError && <Notice kind="error">{errorText(remove.error)}</Notice>}<div className="modal-actions"><button type="button" className="button button-light" onClick={close} data-testid="button-cancel-product">Cancel</button><button className="button button-dark" disabled={busy || (form.published && images.length === 0)} data-testid="button-save-product">{busy ? 'Saving…' : editing ? 'Save changes' : 'Create product'}</button></div></form></section></div>}</AdminShell>;
 }
-function SignInPage() {
-  if (!authEnabled) return <AuthUnavailable />;
-  return <div className="auth-layout"><div className="auth-brand-panel"><Link href="/" className="brand-lockup"><span className="brand-mark">G</span><span><b>Gadget Store</b><small>GOOD TECH. NO GUESSWORK.</small></span></Link><div><span className="eyebrow">For the people behind the store</span><h1>Run the shop.<br /><em>Keep it honest.</em></h1><p>Sign in with your authorised team account to manage orders and the product catalog.</p></div><Link href="/" className="text-link">Back to the storefront <ArrowLeft size={14} /></Link></div><main className="auth-card-wrap"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></main></div>;
-}
-function SignUpPage() {
-  if (!authEnabled) return <AuthUnavailable />;
-  return <div className="auth-layout"><div className="auth-brand-panel"><Link href="/" className="brand-lockup"><span className="brand-mark">G</span><span><b>Gadget Store</b><small>GOOD TECH. NO GUESSWORK.</small></span></Link><div><span className="eyebrow">A store worth trusting</span><h1>Good tech.<br /><em>Good people.</em></h1><p>Create your account to stay connected to the team and your orders.</p></div><Link href="/" className="text-link">Back to the storefront <ArrowLeft size={14} /></Link></div><main className="auth-card-wrap"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></main></div>;
-}
-function ClerkQueryClientCacheInvalidator() {
-  const { addListener } = useClerk();
-  const queryClient = useQueryClient();
-  const previousUserId = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    const unsubscribe = addListener(({ user }) => {
-      const userId = user?.id ?? null;
-      if (previousUserId.current !== undefined && previousUserId.current !== userId) queryClient.clear();
-      previousUserId.current = userId;
-    });
-    return unsubscribe;
-  }, [addListener, queryClient]);
-  return null;
-}
 function PrivacyPolicyPage() {
   return <div className="legal-page">
     <div className="legal-shell">
@@ -773,29 +702,13 @@ function Router() {
     <Route path="/admin/customers" component={() => <ProtectedAdminPage><AdminCustomers /></ProtectedAdminPage>} />
     <Route path="/admin/reviews" component={() => <ProtectedAdminPage><AdminReviews /></ProtectedAdminPage>} />
     <Route path="/admin/settings" component={() => <ProtectedAdminPage><AdminSettingsPage /></ProtectedAdminPage>} />
-    <Route path="/sign-in/*?" component={SignInPage} />
-    <Route path="/sign-up/*?" component={SignUpPage} />
+    <Route path="/sign-in" component={SignInPage} />
+    <Route path="/sign-up" component={SignUpPage} />
+    <Route path="/forgot-password" component={ForgotPasswordPage} />
     <Route component={NotFound} />
   </Switch>;
 }
-function RoutedApp() {
-  const [, setLocation] = useLocation();
-  return <ClerkProvider
-    publishableKey={clerkPubKey as string}
-    proxyUrl={clerkProxyUrl}
-    appearance={clerkAppearance}
-    signInUrl={`${basePath}/sign-in`}
-    signUpUrl={`${basePath}/sign-up`}
-    localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to the Gadget Store team' } }, signUp: { start: { title: 'Create your account', subtitle: 'Join Gadget Store' } } }}
-    routerPush={(to) => setLocation(stripBase(to))}
-    routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-  >
-    <QueryClientProvider client={queryClient}><ClerkQueryClientCacheInvalidator /><Router /></QueryClientProvider>
-  </ClerkProvider>;
-}
 function App() {
-  return <WouterRouter base={basePath}>
-    {authEnabled ? <RoutedApp /> : <QueryClientProvider client={queryClient}><Router /></QueryClientProvider>}
-  </WouterRouter>;
+  return <QueryClientProvider client={queryClient}><WouterRouter base={basePath}><Router /></WouterRouter></QueryClientProvider>;
 }
 export default App;

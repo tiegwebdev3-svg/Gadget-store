@@ -2,7 +2,7 @@ import { randomBytes, randomInt, createHash, createHmac, timingSafeEqual } from 
 import { Readable } from "node:stream";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lt, max, or, sql, sum } from "drizzle-orm";
-import { clerkClient, getAuth } from "@clerk/express";
+import { signedInStaff } from "../lib/auth.js";
 import {
   AddCartItemBody as AddCartItemBodySchema,
   GetAdminSupportTicketParams,
@@ -172,26 +172,12 @@ async function requireStoreAdminIdentity(
   res: Response,
   store: Store,
 ): Promise<{ userId: string; email: string; role: string } | null> {
-  if (!process.env.CLERK_SECRET_KEY || !process.env.CLERK_PUBLISHABLE_KEY) {
-    res.status(503).json({ error: "Staff sign-in is not set up yet" });
-    return null;
-  }
-  const userId = getAuth(req).userId;
-  if (!userId) {
+  const staff = await signedInStaff(req);
+  if (!staff) {
     res.status(401).json({ error: "Sign in to continue" });
     return null;
   }
-
-  const user = await clerkClient.users.getUser(userId);
-  const primaryAddress = user.emailAddresses.find(
-    (entry) => entry.id === user.primaryEmailAddressId,
-  );
-  const primaryEmail = primaryAddress?.emailAddress.trim().toLowerCase();
-  const verified = primaryAddress?.verification?.status === "verified";
-  if (!primaryEmail || !verified) {
-    res.status(403).json({ error: "A verified account email is required for store access" });
-    return null;
-  }
+  const { userId, email: primaryEmail } = staff;
 
   const [member] = await db
     .select()
@@ -1654,12 +1640,9 @@ router.post("/admin/settings/email/test", async (req, res): Promise<void> => {
   if (!store) return;
   const adminId = await requireStoreAdmin(req, res, store);
   if (!adminId) return;
-  const user = await clerkClient.users.getUser(adminId);
-  const recipient = user.emailAddresses.find(
-    (entry) => entry.id === user.primaryEmailAddressId,
-  )?.emailAddress;
+  const recipient = (await signedInStaff(req))?.email;
   if (!recipient) {
-    res.status(400).json({ error: "Your account needs a verified email address to receive a test message" });
+    res.status(401).json({ error: "Sign in to continue" });
     return;
   }
   const status = await sendLibertyEmail({
