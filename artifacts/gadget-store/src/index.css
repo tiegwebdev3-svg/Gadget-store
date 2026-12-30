@@ -1101,6 +1101,8 @@ body, .store-shell { background: #fff; color: #111; font-size: 13px; }
 
 .admin-topbar-end { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
 .admin-topbar .admin-logout { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-.nav-logout { padding: 0; border: 0; background: none; font-size: 13px; color: #595d63; text-align: left; cursor: pointer; }
-.nav-logout:hover { color: #176b54; }
 .admin-auth-wall button.text-link { border: 0; background: none; cursor: pointer; }
+.header-logout { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.header-logout svg { stroke-width: 1.7; }
+@media (max-width: 760px) { .header-logout span { display: none; } }
+@media (max-width: 480px) { .header-main .brand-lockup small, .header-main .cart-link > span { display: none; } }

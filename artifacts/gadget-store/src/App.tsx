@@ -6,7 +6,7 @@ import { shadcn } from '@clerk/themes';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Box, Check, ChevronDown,
   CircleAlert, CreditCard, Headphones, Heart, LoaderCircle, LockKeyhole, Menu, MessageCircle,
-  Minus, Plus, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, Star,
+  Minus, Plus, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, Star, LogOut
 } from 'lucide-react';
 import {
   useAddCartItem, useAddSupportMessage, useCreateAdminProduct, useCreateOrder,
@@ -166,14 +166,14 @@ function StoreHeader() {
         <form className="searchbar" onSubmit={submit} role="search">
           <Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search phones, laptops, accessories…" aria-label="Search products" data-testid="input-search" /><button type="submit" aria-label="Submit search" data-testid="button-search"><ArrowRight size={17} /></button>
         </form>
-         <div className="header-actions"><Link href="/support" className="header-support" data-testid="link-support"><Headphones size={19} /><span>Support</span></Link><Link href="/wishlist" className="header-support" data-testid="link-wishlist"><Heart size={18} /><span>Saved</span></Link><Link href="/cart" className="cart-link" data-testid="link-cart"><ShoppingBag size={19} /><span>Bag</span><b data-testid="text-cart-count">{cartQuery.data?.itemCount ?? 0}</b></Link></div>
+         <div className="header-actions"><Link href="/support" className="header-support" data-testid="link-support"><Headphones size={19} /><span>Support</span></Link><Link href="/wishlist" className="header-support" data-testid="link-wishlist"><Heart size={18} /><span>Saved</span></Link><Link href="/cart" className="cart-link" data-testid="link-cart"><ShoppingBag size={19} /><span>Bag</span><b data-testid="text-cart-count">{cartQuery.data?.itemCount ?? 0}</b></Link>{authEnabled && <Show when="signed-in"><LogoutButton className="header-logout" icon /></Show>}</div>
       </div>
       <nav className={`category-nav ${menuOpen ? 'open' : ''}`} aria-label="Product categories">
         <div className="page-shell category-inner">
           <Link href="/category/all" data-testid="link-category-all">Shop all</Link>
           {cats.data?.map((c) => <Link key={c.id} href={`/category/${c.slug}`} data-testid={`link-category-${c.slug}`}>{c.name}</Link>)}
           <Link href="/support" className="nav-help">Help & order tracking <ArrowUpRight size={13} /></Link>
-           {authEnabled && <Show when="signed-in"><AdminModeLink /><LogoutButton className="nav-logout" /></Show>}
+           {authEnabled && <Show when="signed-in"><AdminModeLink /></Show>}
         </div>
       </nav>
     </header>
@@ -181,7 +181,7 @@ function StoreHeader() {
   </>;
 }
 // Only render where Clerk is available and someone is signed in.
-function LogoutButton({ className }: { className: string }) {
+function LogoutButton({ className, icon = false }: { className: string; icon?: boolean }) {
   const { signOut } = useClerk();
   const cancel = useCancelAdminAccess();
   const [pending, setPending] = useState(false);
@@ -191,7 +191,7 @@ function LogoutButton({ className }: { className: string }) {
     await cancel.mutateAsync(undefined).catch(() => {});
     await signOut({ redirectUrl: basePath || '/' }).catch(() => setPending(false));
   };
-  return <button type="button" className={className} onClick={logout} disabled={pending} data-testid="button-logout">{pending ? 'Logging out…' : 'Log out'}</button>;
+  return <button type="button" className={className} onClick={logout} disabled={pending} aria-label="Log out" data-testid="button-logout">{icon && <LogOut size={18} />}<span>{pending ? 'Logging out…' : 'Log out'}</span></button>;
 }
 function AdminModeLink() {
   const access = useGetAdminAccessStatus();
