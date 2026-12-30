@@ -20,10 +20,10 @@ export async function sendLibertyEmail(
   input: SendLibertyEmailInput,
 ): Promise<EmailNotificationStatus> {
   const apiKey = process.env.SENDLIBERTY_API_KEY?.trim();
-  if (!apiKey || !input.fromEmail) return "not_configured";
+  if (!apiKey) return "not_configured";
 
   const fromName = input.fromName.replace(/[\r\n"<>]/g, "").trim() || "Gadget Store";
-  const fromEmail = input.fromEmail.trim().toLowerCase();
+  const fromEmail = input.fromEmail?.trim().toLowerCase();
   const subject = input.subject.replace(/[\r\n]/g, " ").trim().slice(0, 180);
 
   try {
@@ -34,7 +34,8 @@ export async function sendLibertyEmail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: `"${fromName}" <${fromEmail}>`,
+        // Without a saved sender, SendLiberty uses the Gmail account tied to the API key.
+        ...(fromEmail ? { from: `"${fromName}" <${fromEmail}>` } : {}),
         to: input.to,
         subject,
         html: input.html,
