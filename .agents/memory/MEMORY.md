@@ -1,0 +1,1 @@
+- [Store payment and API generation](store-payment-and-api-generation.md) — preserve the unpaid-order gate and generated Zod type-export workaround.

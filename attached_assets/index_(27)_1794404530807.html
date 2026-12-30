@@ -1,0 +1,942 @@
+GADGET STORE – COMPLETE BACKEND DEVELOPMENT DESCRIPTION
+
+Build a complete, production-ready backend for the Gadget Store e-commerce website. The backend must power the entire customer storefront, shopping experience, admin dashboard, payment system, inventory, order management, delivery and internal customer support.
+
+IMPORTANT: This is a commercial, reusable e-commerce website that will be sold to different gadget businesses. Each buyer must be able to configure and operate their own independent store.
+
+Do not build a frontend-only demonstration. Every feature must connect to a real backend, database and storage system.
+
+1. BACKEND ARCHITECTURE
+
+Build a secure and scalable backend with:
+
+- REST API architecture.
+- Database integration.
+- Authentication and authorization.
+- Secure image and document storage.
+- Payment processing.
+- Email services.
+- Real-time messaging.
+- Order processing.
+- Inventory management.
+- Admin management.
+- Notification services.
+
+Use a reliable database such as PostgreSQL.
+
+Organize the backend into separate modules for products, customers, orders, payments, inventory, delivery, support, notifications and administration.
+
+If an existing backend is already available, inspect and preserve its working functionality instead of unnecessarily replacing it.
+
+2. DATABASE MANAGEMENT
+
+Create properly structured database tables and relationships.
+
+Main database tables
+
+1. Users.
+2. Customer Profiles.
+3. Admin Accounts.
+4. Admin Roles.
+5. Permissions.
+6. Products.
+7. Product Images.
+8. Categories.
+9. Brands.
+10. Product Specifications.
+11. Product Variants.
+12. Product Inventory.
+13. Stock History.
+14. Shopping Carts.
+15. Cart Items.
+16. Wishlists.
+17. Wishlist Items.
+18. Orders.
+19. Order Items.
+20. Payments.
+21. Payment Transactions.
+22. Refunds.
+23. Delivery Addresses.
+24. Shipping Methods.
+25. Delivery Zones.
+26. Coupons.
+27. Product Reviews.
+28. Notifications.
+29. Support Tickets.
+30. Support Messages.
+31. Support Attachments.
+32. FAQs.
+33. Store Settings.
+34. Promotional Banners.
+35. Admin Activity Logs.
+36. Email Templates.
+
+Use proper database relationships, indexes, constraints and timestamps.
+
+Do not store sensitive information in publicly accessible database fields.
+
+3. CUSTOMER AUTHENTICATION
+
+Implement complete customer authentication.
+
+Features:
+
+- Customer registration.
+- Customer login.
+- Email verification.
+- Forgot password.
+- Password reset.
+- Secure password hashing.
+- Session management.
+- Secure logout.
+- Access token management.
+- Refresh token rotation.
+- Account profile management.
+- Change password.
+- Account suspension.
+- Account deletion requests.
+
+Customers must only access their own profiles, addresses, orders, carts and support conversations.
+
+Allow customers to browse products without registering.
+
+Require authentication when necessary for checkout and account-related operations.
+
+4. ADMIN AUTHENTICATION AND PERMISSIONS
+
+Create a separate secure administrator authentication system.
+
+Support:
+
+- Super Admin.
+- Store Owner.
+- Product Manager.
+- Order Manager.
+- Inventory Manager.
+- Customer Support Staff.
+
+Implement role-based access control.
+
+The Super Admin or authorized Store Owner can:
+
+- Create staff accounts.
+- Edit staff accounts.
+- Suspend staff accounts.
+- Assign roles.
+- Set permissions.
+- Revoke access.
+
+Protect every admin API endpoint.
+
+Implement optional two-factor email verification when accessing sensitive admin functions.
+
+Record administrator login activity and important administrative actions.
+
+5. PRODUCT MANAGEMENT API
+
+Create complete product management endpoints.
+
+Admin must be able to:
+
+- Create products.
+- Update products.
+- Delete products.
+- Publish products.
+- Unpublish products.
+- Duplicate products.
+- Feature products.
+- Set best sellers.
+- Set new arrivals.
+- Manage discounts.
+- Manage product stock.
+
+Product information must include:
+
+- Name.
+- SKU.
+- Brand.
+- Category.
+- Description.
+- Price.
+- Previous price.
+- Purchase cost.
+- Product condition.
+- Warranty.
+- Specifications.
+- Available colours.
+- Available configurations.
+- Stock quantity.
+- Publication status.
+
+Support product variants such as:
+
+- Different storage sizes.
+- RAM configurations.
+- Colours.
+- Laptop configurations.
+- Different product conditions.
+
+Every variant must have its own stock and SKU where appropriate.
+
+6. PRODUCT IMAGE STORAGE
+
+Implement secure product image uploading and storage.
+
+Requirements:
+
+- Support up to 50 images per product.
+- Multiple image uploads.
+- Image replacement.
+- Image deletion.
+- Image ordering.
+- Main product image selection.
+- Image compression.
+- Image format validation.
+- File size validation.
+- Secure storage.
+- Image URL management.
+
+Support promotional banners, category images, brand logos and customer support attachments.
+
+Use secure cloud storage or an equivalent production-ready storage service.
+
+Do not store uploaded images as temporary server files.
+
+7. CATEGORY AND BRAND MANAGEMENT
+
+Create APIs for:
+
+- Creating categories.
+- Updating categories.
+- Deleting categories.
+- Creating subcategories.
+- Uploading category images.
+- Reordering categories.
+- Activating and deactivating categories.
+- Creating brands.
+- Editing brands.
+- Uploading brand logos.
+- Assigning brands to products.
+
+The customer storefront must automatically receive updated categories and brands.
+
+8. PRODUCT SEARCH AND FILTERING
+
+Implement real database-powered search.
+
+Support searching by:
+
+- Product name.
+- Brand.
+- Model.
+- SKU.
+- Category.
+- Product specifications.
+- Description.
+
+Implement filters for:
+
+- Price range.
+- Brand.
+- Category.
+- Condition.
+- Storage.
+- RAM.
+- Availability.
+- Rating.
+
+Support sorting by:
+
+- Newest.
+- Oldest.
+- Lowest price.
+- Highest price.
+- Popularity.
+- Highest rated.
+
+Implement pagination and optimized database queries.
+
+9. SHOPPING CART BACKEND
+
+Create a persistent shopping cart system.
+
+Customers must be able to:
+
+- Add products to cart.
+- Remove products.
+- Update quantities.
+- Select product variants.
+- View cart items.
+- Clear cart.
+- Save cart items.
+- Restore cart after login.
+
+Calculate:
+
+- Product subtotal.
+- Discounts.
+- Delivery charges.
+- Taxes where applicable.
+- Final total.
+
+Always recalculate prices and availability on the backend.
+
+Never trust product prices or totals submitted by the frontend.
+
+Prevent adding unavailable products or quantities exceeding available inventory.
+
+10. WISHLIST SYSTEM
+
+Implement:
+
+- Add to wishlist.
+- Remove from wishlist.
+- View wishlist.
+- Move products to cart.
+- Synchronize wishlist with customer account.
+
+Protect customer wishlist data.
+
+11. ORDER MANAGEMENT SYSTEM
+
+Create a complete order processing system.
+
+When a customer checks out:
+
+1. Validate the customer.
+2. Validate product availability.
+3. Validate selected variants.
+4. Recalculate all prices.
+5. Calculate delivery fees.
+6. Apply valid discount codes.
+7. Calculate the final total.
+8. Create a unique order number.
+9. Create a pending payment record.
+10. Initiate payment.
+
+After successful verified payment:
+
+- Mark payment as successful.
+- Confirm the order.
+- Update inventory.
+- Record stock movement.
+- Generate the receipt.
+- Notify the customer.
+- Notify authorized administrators.
+
+Use database transactions to prevent duplicate orders and incorrect stock updates.
+
+Implement payment and order processing idempotency to prevent duplicate processing.
+
+12. PAYSTACK PAYMENT INTEGRATION
+
+Integrate Paystack using secure server-side APIs.
+
+Support:
+
+- Payment initialization.
+- Payment reference generation.
+- Payment verification.
+- Transaction recording.
+- Payment status updates.
+- Payment webhooks.
+- Failed payments.
+- Pending payments.
+- Refund processing where supported.
+
+The backend must verify every payment using the payment provider.
+
+Important security requirements:
+
+- Never expose Paystack secret keys in frontend code.
+- Verify webhook signatures.
+- Verify transaction amount and currency.
+- Match payment references to actual orders.
+- Prevent duplicate payment processing.
+- Do not mark orders as paid based on frontend redirects alone.
+
+Allow each store owner to configure their own Paystack credentials.
+
+Provide test mode and live mode configuration.
+
+Never use another buyer's payment credentials.
+
+13. INVENTORY MANAGEMENT
+
+Create a real-time inventory system.
+
+Features:
+
+- Add stock.
+- Reduce stock.
+- Stock adjustments.
+- Stock history.
+- Low-stock alerts.
+- Out-of-stock notifications.
+- Product availability.
+- Inventory reports.
+- Variant-level stock management.
+
+Automatically update stock after confirmed purchases.
+
+Prevent overselling when multiple customers attempt to purchase the same item.
+
+Use safe inventory reservation and transaction handling during checkout.
+
+When orders are cancelled or refunds require restocking, handle inventory according to the configured business policy.
+
+14. DELIVERY AND SHIPPING SYSTEM
+
+Create delivery management APIs.
+
+Admin can:
+
+- Add delivery locations.
+- Add states.
+- Add cities.
+- Configure delivery zones.
+- Set delivery fees.
+- Set free delivery thresholds.
+- Configure estimated delivery times.
+- Add pickup locations.
+- Create shipping methods.
+- Update tracking numbers.
+- Manage dispatch status.
+
+Calculate delivery charges based on the customer's location and selected delivery method.
+
+Allow admin to update delivery progress.
+
+Customers must receive updated tracking information.
+
+15. COUPON AND DISCOUNT SYSTEM
+
+Implement coupon management.
+
+Support:
+
+- Percentage discounts.
+- Fixed discounts.
+- Minimum purchase amounts.
+- Maximum discount amounts.
+- Expiration dates.
+- Usage limits.
+- Per-customer limits.
+- Selected product restrictions.
+- Selected category restrictions.
+- Active and inactive coupons.
+
+Validate all coupons on the backend.
+
+Prevent expired or invalid coupons from being applied.
+
+16. CUSTOMER MANAGEMENT
+
+Create customer management APIs.
+
+Admin can:
+
+- View customers.
+- Search customers.
+- Update customer account status.
+- Suspend accounts.
+- Reactivate accounts.
+- View order history.
+- View customer spending totals.
+- View customer registration dates.
+- View customer reviews.
+- View customer support history.
+
+Protect customer privacy and restrict staff access according to permissions.
+
+17. CUSTOMER SUPPORT BACKEND
+
+Build a complete internal customer support system.
+
+STRICT REQUIREMENT: Do not integrate WhatsApp. Do not create WhatsApp links, buttons, APIs or external WhatsApp messaging. Customer support must operate inside the Gadget Store website.
+
+Support Tickets
+
+Implement:
+
+- Create support tickets.
+- Ticket categories.
+- Ticket subjects.
+- Customer messages.
+- Order references.
+- File attachments.
+- Ticket assignment.
+- Ticket status management.
+- Ticket history.
+
+Ticket statuses:
+
+- Open.
+- In Progress.
+- Waiting for Customer.
+- Resolved.
+- Closed.
+
+Real-Time Live Chat
+
+Implement real-time customer-to-support messaging using WebSockets or an equivalent reliable technology.
+
+Support:
+
+- Sending messages.
+- Receiving messages.
+- Message timestamps.
+- Read receipts.
+- Unread counts.
+- Conversation history.
+- Image attachments.
+- Online and offline status.
+- Support staff assignment.
+
+Admin Support Management
+
+Authorized support staff must be able to:
+
+- View incoming tickets.
+- View customer conversations.
+- Reply to customers.
+- Assign tickets.
+- Add internal notes.
+- Change ticket status.
+- View related customer orders.
+- View relevant payment and delivery information.
+- Resolve complaints.
+- Reopen tickets when necessary.
+
+Internal notes must never be visible to customers.
+
+Support Notifications
+
+Notify customers when:
+
+- A ticket is created.
+- Support staff replies.
+- A ticket is assigned.
+- Ticket status changes.
+- A ticket is resolved.
+
+Display notifications inside the website.
+
+Email notifications may also be sent if configured by the store owner.
+
+18. NOTIFICATION SYSTEM
+
+Create a notification service for customers and administrators.
+
+Customer notifications:
+
+- Account registration.
+- Email verification.
+- Order confirmation.
+- Payment confirmation.
+- Failed payment.
+- Order processing.
+- Shipping updates.
+- Delivery confirmation.
+- Refund updates.
+- Support replies.
+- Promotional announcements.
+
+Admin notifications:
+
+- New orders.
+- New payments.
+- Failed payments.
+- Low stock.
+- Out-of-stock products.
+- New support tickets.
+- Customer complaints.
+- Refund requests.
+
+Implement unread counts, read status and notification history.
+
+19. EMAIL SYSTEM
+
+Integrate a configurable transactional email provider.
+
+Support:
+
+- Account verification.
+- Password reset.
+- Order confirmation.
+- Payment confirmation.
+- Shipping confirmation.
+- Delivery confirmation.
+- Refund updates.
+- Support ticket notifications.
+- Support replies.
+
+Create editable email templates.
+
+Store owners should be able to configure their own sender details and email provider credentials.
+
+Handle failed email delivery and retry where appropriate.
+
+20. REVIEWS AND RATINGS
+
+Create product review APIs.
+
+Customers can:
+
+- Submit product ratings.
+- Write reviews.
+- Upload review images.
+- Edit eligible reviews.
+- Delete their reviews.
+
+Admin can:
+
+- View reviews.
+- Approve or reject reviews.
+- Hide inappropriate content.
+- Respond to reviews.
+- Manage reported reviews.
+
+Only display verified-purchase badges when the backend confirms that the customer purchased the relevant product.
+
+21. PROMOTIONAL BANNER AND CONTENT MANAGEMENT
+
+Create content management APIs.
+
+Admin can:
+
+- Upload promotional banners.
+- Edit banner titles.
+- Edit descriptions.
+- Set button text.
+- Set destination links.
+- Set display order.
+- Schedule banners.
+- Activate or deactivate banners.
+
+Create editable website content for:
+
+- About Us.
+- Contact Us.
+- Privacy Policy.
+- Terms and Conditions.
+- Returns Policy.
+- Refund Policy.
+- Warranty Policy.
+- Frequently Asked Questions.
+
+Changes must update the customer storefront automatically.
+
+22. STORE CUSTOMIZATION AND SETTINGS
+
+Create a central store configuration system.
+
+Allow the store owner to manage:
+
+- Store name.
+- Store logo.
+- Favicon.
+- Store description.
+- Brand colours.
+- Currency.
+- Country.
+- Time zone.
+- Language.
+- Business email.
+- Business phone.
+- Business address.
+- Social media details.
+- Delivery settings.
+- Payment settings.
+- Tax settings.
+- SEO settings.
+- Homepage content.
+
+The frontend must load the correct store configuration dynamically.
+
+Do not hardcode the original developer's branding or business information.
+
+23. ADMIN ANALYTICS AND REPORTING
+
+Create real database-powered analytics.
+
+Calculate:
+
+- Total sales.
+- Total revenue.
+- Number of orders.
+- Pending orders.
+- Completed orders.
+- Total customers.
+- New customers.
+- Best-selling products.
+- Best-selling categories.
+- Low-stock products.
+- Payment success rate.
+- Refund totals.
+
+Support:
+
+- Daily reports.
+- Weekly reports.
+- Monthly reports.
+- Yearly reports.
+- Custom date ranges.
+
+Provide CSV export for authorized administrators.
+
+All figures must be calculated from actual records.
+
+24. ADMIN ACTIVITY LOGS
+
+Record important administrator activities.
+
+Include:
+
+- Admin login.
+- Admin logout.
+- Product creation.
+- Product updates.
+- Product deletion.
+- Price changes.
+- Stock adjustments.
+- Order status changes.
+- Refund decisions.
+- Customer account changes.
+- Payment settings changes.
+- Staff permission changes.
+
+Store administrator ID, action, timestamp and relevant record.
+
+Prevent unauthorized modification of audit logs.
+
+25. API STRUCTURE
+
+Create organized API endpoints.
+
+Suggested structure:
+
+Authentication:
+
+- /api/auth/register
+- /api/auth/login
+- /api/auth/logout
+- /api/auth/verify-email
+- /api/auth/forgot-password
+- /api/auth/reset-password
+
+Products:
+
+- /api/products
+- /api/products/:id
+- /api/categories
+- /api/brands
+- /api/search
+
+Shopping:
+
+- /api/cart
+- /api/wishlist
+- /api/coupons
+
+Orders:
+
+- /api/orders
+- /api/orders/:id
+- /api/orders/:id/tracking
+
+Payments:
+
+- /api/payments/initialize
+- /api/payments/verify
+- /api/payments/webhook
+
+Customers:
+
+- /api/customers/profile
+- /api/customers/addresses
+- /api/customers/orders
+
+Support:
+
+- /api/support/tickets
+- /api/support/tickets/:id
+- /api/support/messages
+- /api/support/attachments
+- /api/support/faqs
+
+Admin:
+
+- /api/admin/dashboard
+- /api/admin/products
+- /api/admin/categories
+- /api/admin/inventory
+- /api/admin/orders
+- /api/admin/customers
+- /api/admin/payments
+- /api/admin/delivery
+- /api/admin/coupons
+- /api/admin/reviews
+- /api/admin/support
+- /api/admin/notifications
+- /api/admin/settings
+- /api/admin/reports
+- /api/admin/staff
+- /api/admin/activity-logs
+
+Use appropriate HTTP methods, validation, authorization and consistent error responses.
+
+26. SECURITY REQUIREMENTS
+
+Implement:
+
+- Secure password hashing.
+- Authentication middleware.
+- Role-based permissions.
+- Input validation.
+- SQL injection protection.
+- XSS protection.
+- CSRF protection where applicable.
+- Rate limiting.
+- Secure HTTP headers.
+- Secure cookie configuration.
+- File upload validation.
+- File access permissions.
+- API access restrictions.
+- Payment webhook verification.
+- Sensitive data protection.
+- Database backups.
+- Error logging.
+
+Never expose:
+
+- Password hashes.
+- Secret API keys.
+- Database passwords.
+- Payment secret keys.
+- Private authentication tokens.
+
+Do not return sensitive server errors to customers.
+
+27. MULTI-BUSINESS AND WHITE-LABEL REQUIREMENTS
+
+This website will be sold to multiple businesses.
+
+Design the backend so every buyer can operate their own independent store.
+
+For the standard sellable version, support independent installations with:
+
+- Separate database configuration.
+- Separate admin accounts.
+- Separate customer accounts.
+- Separate products.
+- Separate orders.
+- Separate payment credentials.
+- Separate delivery settings.
+- Separate branding.
+- Separate storage configuration.
+
+If offering a hosted multi-store version in the future, implement strict tenant isolation so one business cannot access another business's information.
+
+Provide an initial store setup process where the buyer configures:
+
+1. Business name.
+2. Logo.
+3. Admin account.
+4. Currency and country.
+5. Payment provider.
+6. Delivery settings.
+7. Business contact details.
+
+28. PERFORMANCE AND RELIABILITY
+
+Implement:
+
+- Database indexing.
+- Efficient queries.
+- Pagination.
+- Image optimization.
+- Caching where appropriate.
+- API response optimization.
+- Background jobs for emails and notifications.
+- Retry handling.
+- Database backups.
+- Error monitoring.
+- Transaction handling.
+
+The backend must handle multiple customers shopping and checking out simultaneously.
+
+29. ENVIRONMENT AND DEPLOYMENT
+
+Prepare:
+
+- Environment variable configuration.
+- Database connection settings.
+- Database migrations.
+- Initial admin setup.
+- Storage configuration.
+- Payment configuration.
+- Email provider configuration.
+- Production deployment instructions.
+- Backup and recovery instructions.
+
+Provide an example environment configuration without real secret credentials.
+
+Never commit private credentials into the source code or public repository.
+
+30. COMPLETE BACKEND TESTING
+
+Test the following workflows:
+
+CUSTOMER:
+
+1. Register an account.
+2. Verify email.
+3. Log in.
+4. Browse products.
+5. Search and filter.
+6. Add products to cart.
+7. Add products to wishlist.
+8. Checkout.
+9. Make payment.
+10. Receive order confirmation.
+11. Download receipt.
+12. Track delivery.
+13. Open a support ticket.
+14. Chat with support staff.
+15. Receive support replies.
+
+ADMIN:
+
+1. Log in securely.
+2. Create categories.
+3. Add products.
+4. Upload product images.
+5. Update prices.
+6. Manage inventory.
+7. View customer accounts.
+8. Receive new orders.
+9. Verify payment records.
+10. Process orders.
+11. Manage delivery.
+12. Handle refunds.
+13. Reply to customer support.
+14. Manage notifications.
+15. Update store branding.
+16. Configure payment credentials.
+17. View analytics and reports.
+18. Manage staff permissions.
+
+Test failed payments, duplicate webhooks, insufficient stock, invalid coupons, unauthorized access, upload failures and database errors.
+
+Fix all critical backend bugs before deployment.
+
+FINAL DELIVERY REQUIREMENT
+
+Deliver a fully working, secure, production-ready Gadget Store backend connected to the complete customer storefront and admin dashboard.
+
+Do not leave incomplete APIs, simulated transactions, fake analytics, placeholder authentication, non-functional support messaging or temporary database storage.
+
+Every frontend feature must communicate with the correct backend endpoint.
+
+The final product must be reusable, configurable and ready to deploy and sell to different electronics businesses.
