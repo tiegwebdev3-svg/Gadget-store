@@ -1098,3 +1098,11 @@ body, .store-shell { background: #fff; color: #111; font-size: 13px; }
   .legal-content h2 { font-size: 17px; }
   .legal-content p { font-size: 14px; }
 }
+
+.admin-topbar-end { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.admin-topbar .admin-logout { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.admin-auth-wall button.text-link { border: 0; background: none; cursor: pointer; }
+.header-logout { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.header-logout svg { stroke-width: 1.7; }
+@media (max-width: 760px) { .header-logout span { display: none; } }
+@media (max-width: 480px) { .header-main .brand-lockup small, .header-main .cart-link > span { display: none; } }

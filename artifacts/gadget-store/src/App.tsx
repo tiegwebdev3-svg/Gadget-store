@@ -6,7 +6,7 @@ import { shadcn } from '@clerk/themes';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Box, Check, ChevronDown,
   CircleAlert, CreditCard, Headphones, Heart, LoaderCircle, LockKeyhole, Menu, MessageCircle,
-  Minus, Plus, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, Star,
+  Minus, Plus, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, Star, LogOut
 } from 'lucide-react';
 import {
   useAddCartItem, useAddSupportMessage, useCreateAdminProduct, useCreateOrder,
@@ -166,7 +166,7 @@ function StoreHeader() {
         <form className="searchbar" onSubmit={submit} role="search">
           <Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search phones, laptops, accessories…" aria-label="Search products" data-testid="input-search" /><button type="submit" aria-label="Submit search" data-testid="button-search"><ArrowRight size={17} /></button>
         </form>
-         <div className="header-actions"><Link href="/support" className="header-support" data-testid="link-support"><Headphones size={19} /><span>Support</span></Link><Link href="/wishlist" className="header-support" data-testid="link-wishlist"><Heart size={18} /><span>Saved</span></Link><Link href="/cart" className="cart-link" data-testid="link-cart"><ShoppingBag size={19} /><span>Bag</span><b data-testid="text-cart-count">{cartQuery.data?.itemCount ?? 0}</b></Link></div>
+         <div className="header-actions"><Link href="/support" className="header-support" data-testid="link-support"><Headphones size={19} /><span>Support</span></Link><Link href="/wishlist" className="header-support" data-testid="link-wishlist"><Heart size={18} /><span>Saved</span></Link><Link href="/cart" className="cart-link" data-testid="link-cart"><ShoppingBag size={19} /><span>Bag</span><b data-testid="text-cart-count">{cartQuery.data?.itemCount ?? 0}</b></Link>{authEnabled && <Show when="signed-in"><LogoutButton className="header-logout" icon /></Show>}</div>
       </div>
       <nav className={`category-nav ${menuOpen ? 'open' : ''}`} aria-label="Product categories">
         <div className="page-shell category-inner">
@@ -179,6 +179,19 @@ function StoreHeader() {
     </header>
     <div className="page-shell store-backbar"><HistoryBackButton /></div>
   </>;
+}
+// Only render where Clerk is available and someone is signed in.
+function LogoutButton({ className, icon = false }: { className: string; icon?: boolean }) {
+  const { signOut } = useClerk();
+  const cancel = useCancelAdminAccess();
+  const [pending, setPending] = useState(false);
+  const logout = async () => {
+    setPending(true);
+    // End the emailed-code admin session too; sign out even if that fails.
+    await cancel.mutateAsync(undefined).catch(() => {});
+    await signOut({ redirectUrl: basePath || '/' }).catch(() => setPending(false));
+  };
+  return <button type="button" className={className} onClick={logout} disabled={pending} aria-label="Log out" data-testid="button-logout">{icon && <LogOut size={18} />}<span>{pending ? 'Logging out…' : 'Log out'}</span></button>;
 }
 function AdminModeLink() {
   const access = useGetAdminAccessStatus();
@@ -424,12 +437,12 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
   const cancelAccess = () => cancel.mutate(undefined, { onSuccess: () => { setRequestDetails(null); setCode(''); refresh(); } });
   useEffect(() => { if (publicStore.data?.currency) window.localStorage.setItem('gadget-store-currency', publicStore.data.currency); }, [publicStore.data?.currency]);
   if (access.isLoading) return <div className="admin-auth-wall"><div className="access-skeleton" /><span className="eyebrow">Secure admin access</span><p>Checking your store access…</p></div>;
-  if (access.isError) return <div className="admin-auth-wall"><CircleAlert size={28} /><h1>Access check unavailable</h1><p>{errorText(access.error)}</p><button className="button button-dark" onClick={() => access.refetch()} data-testid="button-admin-access-retry">Try again</button></div>;
+  if (access.isError) return <div className="admin-auth-wall"><CircleAlert size={28} /><h1>Access check unavailable</h1><p>{errorText(access.error)}</p><button className="button button-dark" onClick={() => access.refetch()} data-testid="button-admin-access-retry">Try again</button><LogoutButton className="text-link" /></div>;
   if (access.data?.verified && publicStore.isLoading) return <div className="admin-auth-wall"><div className="access-skeleton" /><p>Preparing store workspace…</p></div>;
   if (access.data?.verified) return <>{children}</>;
   const expired = !!requestDetails && new Date(requestDetails.expiresAt).getTime() <= now;
   const resendIn = requestDetails ? Math.max(0, Math.ceil((new Date(requestDetails.resendAfter).getTime() - now) / 1000)) : 0;
-  return <div className="admin-auth-wall"><span className="brand-mark">G</span><span className="eyebrow">Additional verification</span><h1>Confirm it’s you.</h1><p>We’ll send a one-time code to the email associated with your authorised store account.</p>{!requestDetails ? <button className="button button-dark" onClick={sendCode} disabled={request.isPending} data-testid="button-request-admin-code">{request.isPending ? 'Requesting code…' : 'Email me a verification code'}</button> : <form className="admin-code-form" onSubmit={verifyCode}><p>Code sent to <strong>{requestDetails.emailMasked}</strong></p>{expired && <Notice kind="error">This code has expired. Request another code to continue.</Notice>}<Field label="Six-digit verification code"><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} required data-testid="input-admin-verification-code" /></Field>{verify.isError && <Notice kind="error">{errorText(verify.error)}</Notice>}<button className="button button-dark button-wide" disabled={verify.isPending || code.length !== 6 || expired} data-testid="button-verify-admin-code">{verify.isPending ? 'Verifying…' : 'Verify and continue'}</button><div className="admin-code-actions"><button type="button" className="text-link" onClick={sendCode} disabled={request.isPending || resendIn > 0} data-testid="button-resend-admin-code">{resendIn > 0 ? `Resend in ${resendIn}s` : request.isPending ? 'Sending…' : 'Resend code'}</button><button type="button" className="text-link" onClick={cancelAccess} disabled={cancel.isPending} data-testid="button-cancel-admin-access">Cancel</button></div></form>}{(request.isError || cancel.isError) && <Notice kind="error">{errorText(request.error || cancel.error)}</Notice>}<Link href="/" className="text-link">Return to storefront</Link></div>;
+  return <div className="admin-auth-wall"><span className="brand-mark">G</span><span className="eyebrow">Additional verification</span><h1>Confirm it’s you.</h1><p>We’ll send a one-time code to the email associated with your authorised store account.</p>{!requestDetails ? <button className="button button-dark" onClick={sendCode} disabled={request.isPending} data-testid="button-request-admin-code">{request.isPending ? 'Requesting code…' : 'Email me a verification code'}</button> : <form className="admin-code-form" onSubmit={verifyCode}><p>Code sent to <strong>{requestDetails.emailMasked}</strong></p>{expired && <Notice kind="error">This code has expired. Request another code to continue.</Notice>}<Field label="Six-digit verification code"><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} required data-testid="input-admin-verification-code" /></Field>{verify.isError && <Notice kind="error">{errorText(verify.error)}</Notice>}<button className="button button-dark button-wide" disabled={verify.isPending || code.length !== 6 || expired} data-testid="button-verify-admin-code">{verify.isPending ? 'Verifying…' : 'Verify and continue'}</button><div className="admin-code-actions"><button type="button" className="text-link" onClick={sendCode} disabled={request.isPending || resendIn > 0} data-testid="button-resend-admin-code">{resendIn > 0 ? `Resend in ${resendIn}s` : request.isPending ? 'Sending…' : 'Resend code'}</button><button type="button" className="text-link" onClick={cancelAccess} disabled={cancel.isPending} data-testid="button-cancel-admin-access">Cancel</button></div></form>}{(request.isError || cancel.isError) && <Notice kind="error">{errorText(request.error || cancel.error)}</Notice>}<Link href="/" className="text-link">Return to storefront</Link><LogoutButton className="text-link" /></div>;
 }
 function AdminShell({ children, title, eyebrow = 'Store operations' }: { children: ReactNode; title: string; eyebrow?: string }) {
   const [location] = useLocation();
@@ -450,7 +463,7 @@ function AdminShell({ children, title, eyebrow = 'Store operations' }: { childre
     <main className="admin-main">
       <header className="admin-topbar">
         <div className="admin-topbar-start"><HistoryBackButton /><span>Gadget Store <span>/</span> {title}</span></div>
-        <Link href="/" className="admin-view-store">View store <ArrowUpRight size={14} /></Link>
+        <div className="admin-topbar-end"><Link href="/" className="admin-view-store">View store <ArrowUpRight size={14} /></Link><LogoutButton className="button button-light admin-logout" /></div>
       </header>
       <div className="admin-content"><div className="admin-page-title"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1></div></div>{children}</div>
     </main>
