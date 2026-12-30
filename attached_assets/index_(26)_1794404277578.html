@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Gadget Store</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#0A0A0A',
+          'ink-soft': '#27272A',
+          'ink-mute': '#52525B',
+          gold: { DEFAULT: '#C9A227', 50: '#FBF6E7', 100: '#F5EAC5', 600: '#B08D1E' },
+          surface: { DEFAULT: '#FFFFFF', muted: '#FAFAFA', sunken: '#F4F4F5' },
+          line: '#E7E7E9',
+        },
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        animation: { 'fade-in': 'fadeIn .2s ease-out', 'slide-up': 'slideUp .3s ease-out' },
+      },
+    },
+  };
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  html, body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes slideUp { from { transform: translateY(8px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  .spin { animation: spin 1s linear infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo, useCallback, createContext, useContext } = React;
+
+// ============================================================================
+// ICONS
+// ============================================================================
+const ICONS = {
+  home: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>,
+  grid: <><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></>,
+  heart: <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>,
+  bag: <><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></>,
+  user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+  search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+  bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
+  left: <path d="m15 18-6-6 6-6"/>,
+  right: <path d="m9 18 6-6-6-6"/>,
+  down: <path d="m6 9 6 6 6-6"/>,
+  arrow: <><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>,
+  plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+  minus: <path d="M5 12h14"/>,
+  x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+  check: <path d="M20 6 9 17l-5-5"/>,
+  checkCircle: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></>,
+  xCircle: <><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></>,
+  circle: <circle cx="12" cy="12" r="10"/>,
+  trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>,
+  send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
+  paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>,
+  lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+  menu: <><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></>,
+  dashboard: <><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></>,
+  package: <><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></>,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
+  tag: <><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></>,
+  truck: <><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></>,
+  megaphone: <><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></>,
+  settings: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>,
+  barChart: <><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></>,
+  logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
+  dollar: <><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>,
+  alert: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>,
+  shield: <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>,
+  mail: <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+};
+
+const Icon = ({ name, size = 20, className = '', strokeWidth = 2, fill = 'none' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor"
+       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className}>
+    {ICONS[name]}
+  </svg>
+);
+
+// ============================================================================
+// UTILS
+// ============================================================================
+const cn = (...a) => a.filter(Boolean).join(' ');
+const formatNGN = (n) => '₦' + (n || 0).toLocaleString('en-NG');
+const formatDate = (d, long = false) => {
+  const dt = typeof d === 'string' ? new Date(d) : d;
+  return long
+    ? dt.toLocaleDateString('en-NG', { dateStyle: 'long', timeStyle: 'short' })
+    : dt.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+const relTime = (d) => {
+  const diff = Date.now() - new Date(d).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const days = Math.floor(h / 24);
+  if (days < 7) return `${days}d ago`;
+  return formatDate(d);
+};
+
+// ============================================================================
+// DATA
+// ============================================================================
+const CATEGORIES = [
+  { id: 'all', name: 'All Products', slug: 'all' },
+  { id: 'phones', name: 'Phones', slug: 'phones' },
+  { id: 'iphones', name: 'iPhones', slug: 'iphones' },
+  { id: 'samsung', name: 'Samsung', slug: 'samsung' },
+  { id: 'laptops', name: 'Laptops', slug: 'laptops' },
+  { id: 'macbooks', name: 'MacBooks', slug: 'macbooks' },
+  { id: 'tablets', name: 'Tablets', slug: 'tablets' },
+  { id: 'smartwatches', name: 'Smartwatches', slug: 'smartwatches' },
+  { id: 'headphones', name: 'Headphones', slug: 'headphones' },
+  { id: 'accessories', name: 'Accessories', slug: 'accessories' },
+];
+
+const img = (label, bg = '0A0A0A', fg = 'C9A227') =>
+  `https://placehold.co/600x600/${bg}/${fg}?text=${encodeURIComponent(label)}&font=inter`;
+
+const PRODUCTS = [
+  { id: 'p1', name: 'iPhone 15 Pro Max', brand: 'Apple', category: 'iphones', slug: 'iphone-15-pro-max',
+    price: 1450000, comparePrice: 1550000, stock: 12, condition: 'NEW', rating: 4.9, reviewCount: 128,
+    isFeatured: true, isBestSeller: true, isNewArrival: true, warrantyMonths: 12,
+    shortDesc: 'Titanium build. A17 Pro. The most advanced iPhone yet.',
+    description: 'Powered by the A17 Pro chip, iPhone 15 Pro Max features a titanium design, a customizable Action button, and the most powerful iPhone camera system ever.',
+    images: [img('iPhone 15 Pro Max'), img('Titanium Design', '1C1C1E'), img('A17 Pro Chip', '18181B')],
+    specs: { Screen: '6.7" Super Retina XDR', Storage: '256GB', Chip: 'A17 Pro', Camera: '48MP Pro', Battery: '4441 mAh' },
+    colors: ['Black Titanium', 'Natural Titanium', 'Blue Titanium'] },
+  { id: 'p2', name: 'iPhone 14', brand: 'Apple', category: 'iphones', slug: 'iphone-14',
+    price: 850000, comparePrice: 920000, stock: 25, condition: 'NEW', rating: 4.7, reviewCount: 312,
+    isFeatured: true, isBestSeller: true, warrantyMonths: 12,
+    description: 'iPhone 14 with a 6.1" Super Retina XDR display and A15 Bionic chip.',
+    images: [img('iPhone 14', '1C1C1E'), img('iPhone 14 Blue', '0F172A')],
+    specs: { Screen: '6.1" Super Retina XDR', Storage: '128GB', Chip: 'A15 Bionic', Camera: '12MP Dual' },
+    colors: ['Midnight', 'Starlight', 'Blue'] },
+  { id: 'p3', name: 'Samsung Galaxy S24 Ultra', brand: 'Samsung', category: 'samsung', slug: 'galaxy-s24-ultra',
+    price: 1250000, comparePrice: 1350000, stock: 8, condition: 'NEW', rating: 4.8, reviewCount: 96,
+    isFeatured: true, isBestSeller: true, isNewArrival: true, warrantyMonths: 12,
+    description: 'Galaxy AI, titanium frame, 200MP camera. The ultimate Galaxy.',
+    images: [img('Galaxy S24 Ultra', '0F0F1A'), img('Titanium Frame', '1E1B4B')],
+    specs: { Screen: '6.8" QHD+ AMOLED', Storage: '256GB', Processor: 'Snapdragon 8 Gen 3', Camera: '200MP Quad', Battery: '5000 mAh' },
+    colors: ['Titanium Black', 'Titanium Gray', 'Titanium Violet'] },
+  { id: 'p4', name: 'Samsung Galaxy A54', brand: 'Samsung', category: 'samsung', slug: 'galaxy-a54',
+    price: 380000, comparePrice: 420000, stock: 40, condition: 'NEW', rating: 4.5, reviewCount: 201,
+    isBestSeller: true, warrantyMonths: 12,
+    description: 'Awesome camera, awesome battery. The A54 delivers on every front.',
+    images: [img('Galaxy A54', '0F0F1A')],
+    specs: { Screen: '6.4" Super AMOLED', Storage: '128GB', Processor: 'Exynos 1380', Camera: '50MP Triple' },
+    colors: ['Awesome Graphite', 'Awesome Lime'] },
+  { id: 'p5', name: 'MacBook Pro 14" M3', brand: 'Apple', category: 'macbooks', slug: 'macbook-pro-14-m3',
+    price: 2100000, comparePrice: 2250000, stock: 6, condition: 'NEW', rating: 4.9, reviewCount: 74,
+    isFeatured: true, isBestSeller: true, isNewArrival: true, warrantyMonths: 12,
+    description: 'Supercharged by M3. Liquid Retina XDR. All-day battery.',
+    images: [img('MacBook Pro M3', '0A0A0A'), img('M3 Chip', '18181B')],
+    specs: { Screen: '14.2" Liquid Retina XDR', Processor: 'M3 Pro', RAM: '18GB', Storage: '512GB SSD' },
+    colors: ['Space Black', 'Silver'] },
+  { id: 'p6', name: 'MacBook Air M2', brand: 'Apple', category: 'macbooks', slug: 'macbook-air-m2',
+    price: 1350000, comparePrice: 1450000, stock: 15, condition: 'NEW', rating: 4.8, reviewCount: 156,
+    isBestSeller: true, warrantyMonths: 12,
+    description: 'Impossibly thin. Incredibly powerful.',
+    images: [img('MacBook Air M2', '1C1C1E')],
+    specs: { Screen: '13.6" Liquid Retina', Processor: 'M2', RAM: '8GB', Storage: '256GB SSD' },
+    colors: ['Midnight', 'Starlight', 'Space Gray'] },
+  { id: 'p7', name: 'HP Spectre x360', brand: 'HP', category: 'laptops', slug: 'hp-spectre-x360',
+    price: 1100000, stock: 10, condition: 'NEW', rating: 4.6, reviewCount: 88, warrantyMonths: 12,
+    description: 'A 2-in-1 built for creators. OLED touch display.',
+    images: [img('HP Spectre x360', '0F172A')],
+    specs: { Screen: '13.5" OLED Touch', Processor: 'Intel Core i7', RAM: '16GB', Storage: '512GB SSD' },
+    colors: ['Nightfall Black', 'Nocturne Blue'] },
+  { id: 'p8', name: 'Dell XPS 13', brand: 'Dell', category: 'laptops', slug: 'dell-xps-13',
+    price: 980000, comparePrice: 1050000, stock: 4, condition: 'NEW', rating: 4.5, reviewCount: 62, warrantyMonths: 12,
+    description: 'Thin, light, and powerful. The XPS 13 is a classic.',
+    images: [img('Dell XPS 13', '1E293B')],
+    specs: { Screen: '13.4" FHD+', Processor: 'Intel Core i5', RAM: '8GB', Storage: '512GB SSD' },
+    colors: ['Platinum Silver'] },
+  { id: 'p9', name: 'iPad Pro 12.9"', brand: 'Apple', category: 'tablets', slug: 'ipad-pro-12-9',
+    price: 950000, stock: 20, condition: 'NEW', rating: 4.8, reviewCount: 143,
+    isNewArrival: true, warrantyMonths: 12,
+    description: 'The ultimate iPad experience with M2 chip.',
+    images: [img('iPad Pro 12.9"', '1C1C1E')],
+    specs: { Screen: '12.9" Liquid Retina XDR', Chip: 'M2', Storage: '256GB' },
+    colors: ['Space Gray', 'Silver'] },
+  { id: 'p10', name: 'iPad Air', brand: 'Apple', category: 'tablets', slug: 'ipad-air',
+    price: 580000, stock: 30, condition: 'NEW', rating: 4.7, reviewCount: 198, warrantyMonths: 12,
+    description: 'Serious performance. Serious fun.',
+    images: [img('iPad Air', '0F172A')],
+    specs: { Screen: '10.9" Liquid Retina', Chip: 'M1', Storage: '64GB' },
+    colors: ['Space Gray', 'Blue', 'Pink'] },
+  { id: 'p11', name: 'AirPods Pro (2nd gen)', brand: 'Apple', category: 'headphones', slug: 'airpods-pro-2',
+    price: 220000, comparePrice: 250000, stock: 60, condition: 'NEW', rating: 4.8, reviewCount: 412,
+    isFeatured: true, isBestSeller: true, warrantyMonths: 12,
+    description: 'Active Noise Cancellation. Adaptive Audio. Personalised Spatial Audio.',
+    images: [img('AirPods Pro', '1C1C1E')],
+    specs: { Type: 'In-ear true wireless', Noise_Cancellation: 'Yes', Battery: '6h + 30h case' },
+    colors: ['White'] },
+  { id: 'p12', name: 'Sony WH-1000XM5', brand: 'Sony', category: 'headphones', slug: 'sony-wh1000xm5',
+    price: 380000, stock: 18, condition: 'NEW', rating: 4.9, reviewCount: 267,
+    isBestSeller: true, warrantyMonths: 12,
+    description: 'Industry-leading noise cancellation. 30-hour battery.',
+    images: [img('Sony XM5', '18181B')],
+    specs: { Type: 'Over-ear wireless', Noise_Cancellation: 'Auto NC Optimizer', Battery: '30h' },
+    colors: ['Black', 'Silver', 'Midnight Blue'] },
+  { id: 'p13', name: 'Apple Watch Ultra 2', brand: 'Apple', category: 'smartwatches', slug: 'apple-watch-ultra-2',
+    price: 850000, stock: 9, condition: 'NEW', rating: 4.7, reviewCount: 89,
+    isNewArrival: true, warrantyMonths: 12,
+    description: 'Rugged. Capable. Ready for anything.',
+    images: [img('Apple Watch Ultra 2', '1C1C1E')],
+    specs: { Size: '49mm', Display: 'Retina LTPO OLED', Battery: '36h' },
+    colors: ['Titanium'] },
+  { id: 'p14', name: 'Samsung Galaxy Watch 6', brand: 'Samsung', category: 'smartwatches', slug: 'galaxy-watch-6',
+    price: 320000, comparePrice: 350000, stock: 22, condition: 'NEW', rating: 4.5, reviewCount: 112, warrantyMonths: 12,
+    description: 'Advanced sleep tracking and heart monitoring.',
+    images: [img('Galaxy Watch 6', '0F0F1A')],
+    specs: { Size: '44mm', Display: 'Super AMOLED', Battery: '425 mAh' },
+    colors: ['Graphite', 'Silver'] },
+  { id: 'p15', name: 'Anker 100W GaN Charger', brand: 'Anker', category: 'accessories', slug: 'anker-100w',
+    price: 35000, comparePrice: 45000, stock: 100, condition: 'NEW', rating: 4.7, reviewCount: 523, warrantyMonths: 24,
+    description: 'Charge a laptop, phone, and tablet at the same time.',
+    images: [img('Anker 100W', '1C1C1E')],
+    specs: { Power: '100W', Ports: '2× USB-C, 1× USB-A' },
+    colors: ['Black', 'White'] },
+];
+
+const BANNERS = [
+  { id: 'b1', title: 'The new iPhone 15 Pro Max', description: 'Titanium. A17 Pro. Premium performance.', buttonText: 'Shop now', buttonLink: '#/product/iphone-15-pro-max', imageUrl: img('iPhone 15 Pro Max', '0A0A0A', 'C9A227') },
+  { id: 'b2', title: 'MacBook Air M2', description: 'Impossibly thin. Incredibly powerful.', buttonText: 'Shop MacBooks', buttonLink: '#/category/macbooks', imageUrl: img('MacBook Air', '18181B', 'C9A227') },
+  { id: 'b3', title: 'Save up to 25% on accessories', description: 'Headphones, chargers, and more.', buttonText: 'View offers', buttonLink: '#/category/accessories', imageUrl: img('Accessories Sale', '0F0F1A', 'C9A227') },
+];
+
+const FAQS = [
+  { id: 'f1', question: 'How do I track my order?', answer: 'Go to Account → Orders and tap on any order to see the live tracking timeline. You can also enter your order number on the Help page.', category: 'Delivery' },
+  { id: 'f2', question: 'What is your return window?', answer: 'You can request a return within 7 days of delivery. The item must be in its original packaging and unused.', category: 'Returns' },
+  { id: 'f3', question: 'Is my gadget covered by warranty?', answer: 'All new products come with a manufacturer warranty (typically 12 months). Used and refurbished items carry a 3-month warranty unless stated otherwise.', category: 'Warranty' },
+  { id: 'f4', question: 'Which payment methods do you accept?', answer: 'We accept all major debit and credit cards via Paystack — Verve, Visa, Mastercard, plus USSD and bank transfer.', category: 'Payment' },
+  { id: 'f5', question: 'Do you deliver nationwide?', answer: 'Yes. Delivery is available across Nigeria. Delivery fees and timelines depend on your location and are shown at checkout.', category: 'Delivery' },
+];
+
+const ADMIN = {
+  id: 'a1',
+  email: 'admin@buyerstore.com',
+  name: 'Amara Bello',
+  role: 'STORE_OWNER',
+};
+
+// ============================================================================
+// STATE HOOKS (localStorage-backed)
+// ============================================================================
+function useStoredState(key, initial) {
+  const [state, setState] = useState(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : initial;
+    } catch { return initial; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
+  }, [key, state]);
+  return [state, setState];
+}
+
+const CartContext = createContext(null);
+const SessionContext = createContext(null);
+
+function CartProvider({ children }) {
+  const [items, setItems] = useStoredState('gs_cart', []);
+  const add = useCallback((item) => {
+    setItems((prev) => {
+      const i = prev.findIndex((x) => x.productId === item.productId && x.variantId === item.variantId);
+      if (i >= 0) {
+        const next = [...prev];
+        next[i] = { ...next[i], quantity: Math.min(next[i].quantity + item.quantity, next[i].stock) };
+        return next;
+      }
+      return [...prev, item];
+    });
+  }, [setItems]);
+  const remove = useCallback((pid, vid) => setItems((p) => p.filter((x) => !(x.productId === pid && x.variantId === vid))), [setItems]);
+  const updateQty = useCallback((pid, vid, qty) => setItems((p) => p.map((x) => x.productId === pid && x.variantId === vid ? { ...x, quantity: Math.max(1, Math.min(qty, x.stock)) } : x)), [setItems]);
+  const clear = useCallback(() => setItems([]), [setItems]);
+  const count = useMemo(() => items.reduce((s, i) => s + i.quantity, 0), [items]);
+  const subtotal = useMemo(() => items.reduce((s, i) => s + i.price * i.quantity, 0), [items]);
+  return <CartContext.Provider value={{ items, add, remove, updateQty, clear, count, subtotal }}>{children}</CartContext.Provider>;
+}
+const useCart = () => useContext(CartContext);
+
+function SessionProvider({ children }) {
+  const [session, setSession] = useStoredState('gs_admin_session', null);
+  const [orders, setOrders] = useStoredState('gs_orders', [
+    {
+      id: 'o1', orderNumber: 'GAD-10001', status: 'DELIVERED',
+      paymentStatus: 'SUCCESS', subtotal: 850000, deliveryFee: 5000, discount: 0, total: 855000,
+      createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+      items: [{ name: 'iPhone 14', quantity: 1, price: 850000, image: img('iPhone 14', '1C1C1E') }],
+      deliveryAddress: { street: '12 Admiralty Way', city: 'Lekki', state: 'Lagos', phone: '+234 803 555 0100' },
+      customer: { name: 'Ada Obi', email: 'ada@example.com', phone: '+234 803 555 0100' },
+      timeline: [
+        { status: 'PENDING', at: new Date(Date.now() - 5 * 86400000).toISOString() },
+        { status: 'PAID', at: new Date(Date.now() - 5 * 86400000 + 200000).toISOString() },
+        { status: 'PROCESSING', at: new Date(Date.now() - 4 * 86400000).toISOString() },
+        { status: 'READY_FOR_DISPATCH', at: new Date(Date.now() - 3 * 86400000).toISOString() },
+        { status: 'SHIPPED', at: new Date(Date.now() - 2 * 86400000).toISOString() },
+        { status: 'DELIVERED', at: new Date(Date.now() - 1 * 86400000).toISOString() },
+      ],
+      trackingNumber: 'GAD-TRK-10001',
+    },
+    {
+      id: 'o2', orderNumber: 'GAD-10002', status: 'SHIPPED',
+      paymentStatus: 'SUCCESS', subtotal: 1450000, deliveryFee: 5000, discount: 0, total: 1455000,
+      createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+      items: [{ name: 'iPhone 15 Pro Max', quantity: 1, price: 1450000, image: img('iPhone 15 Pro Max') }],
+      deliveryAddress: { street: '45 Ozumba Mbadiwe', city: 'Victoria Island', state: 'Lagos', phone: '+234 803 555 0100' },
+      customer: { name: 'Ada Obi', email: 'ada@example.com', phone: '+234 803 555 0100' },
+      timeline: [
+        { status: 'PENDING', at: new Date(Date.now() - 2 * 86400000).toISOString() },
+        { status: 'PAID', at: new Date(Date.now() - 2 * 86400000 + 300000).toISOString() },
+        { status: 'PROCESSING', at: new Date(Date.now() - 1 * 86400000).toISOString() },
+        { status: 'READY_FOR_DISPATCH', at: new Date(Date.now() - 20 * 3600000).toISOString() },
+        { status: 'SHIPPED', at: new Date(Date.now() - 4 * 3600000).toISOString() },
+      ],
+      trackingNumber: 'GAD-TRK-10002',
+    },
+  ]);
+
+  const [conversations, setConversations] = useStoredState('gs_conversations', [
+    {
+      id: 'c1', conversationNumber: 'SUP-2026-00001',
+      subject: 'Refund request for order GAD-10001',
+      category: 'REFUND_RETURN', priority: 'HIGH', status: 'IN_PROGRESS',
+      customer: { name: 'Ada Obi', email: 'ada@example.com' },
+      assignedTo: null,
+      lastMessageAt: new Date(Date.now() - 3600000).toISOString(),
+      createdAt: new Date(Date.now() - 86400000).toISOString(),
+      unreadForAdmin: 1, unreadForCustomer: 0,
+      messages: [
+        { id: 'm1', senderType: 'CUSTOMER', senderName: 'Ada Obi', body: "Hi, I'd like to request a refund for my order GAD-10001. The item arrived with a scratch on the screen.", attachments: [], createdAt: new Date(Date.now() - 86400000).toISOString() },
+        { id: 'm2', senderType: 'ADMIN', senderName: 'Amara', body: "Hi Ada, I'm sorry to hear that. Could you send me a photo of the scratch so I can process the return?", attachments: [], createdAt: new Date(Date.now() - 86000000).toISOString() },
+        { id: 'm3', senderType: 'CUSTOMER', senderName: 'Ada Obi', body: 'Sure, attached.', attachments: [], createdAt: new Date(Date.now() - 3600000).toISOString() },
+      ],
+    },
+  ]);
+
+  return <SessionContext.Provider value={{
+    session, setSession, orders, setOrders, conversations, setConversations,
+  }}>{children}</SessionContext.Provider>;
+}
+const useSession = () => useContext(SessionContext);
+
+// ============================================================================
+// ROUTER (hash-based)
+// ============================================================================
+function useRoute() {
+  const [path, setPath] = useState(window.location.hash.slice(1) || '/');
+  useEffect(() => {
+    const onHash = () => setPath(window.location.hash.slice(1) || '/');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  return path;
+}
+const navigate = (p) => { window.location.hash = p; };
+const Link = ({ to, children, className, ...rest }) => (
+  <a href={`#${to}`} className={className} {...rest}>{children}</a>
+);
+
+// ============================================================================
+// UI PRIMITIVES
+// ============================================================================
+const Button = ({ variant = 'primary', size = 'md', className = '', children, ...props }) => {
+  const variants = {
+    primary: 'bg-ink text-white hover:bg-ink-soft',
+    gold: 'bg-gold text-white hover:bg-gold-600',
+    outline: 'border border-line bg-white text-ink hover:bg-surface-sunken',
+    ghost: 'text-ink hover:bg-surface-sunken',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
+  };
+  const sizes = {
+    sm: 'h-9 px-4 text-sm rounded-lg',
+    md: 'h-11 px-5 text-sm rounded-xl',
+    lg: 'h-12 px-6 text-[15px] rounded-xl',
+    pill: 'h-11 px-6 text-sm rounded-full',
+    icon: 'h-10 w-10 rounded-full',
+  };
+  return (
+    <button
+      className={cn('inline-flex items-center justify-center gap-2 font-medium transition-all disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] whitespace-nowrap', variants[variant], sizes[size], className)}
+      {...props}>{children}</button>
+  );
+};
+
+const Input = React.forwardRef(({ className = '', ...props }, ref) => (
+  <input ref={ref} className={cn('w-full h-11 px-4 rounded-xl border border-line bg-white text-ink placeholder:text-zinc-400 focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition', className)} {...props} />
+));
+
+const Badge = ({ variant = 'default', children, className = '' }) => {
+  const v = {
+    default: 'bg-surface-sunken text-ink-soft',
+    gold: 'bg-gold-50 text-gold-600',
+    success: 'bg-emerald-50 text-emerald-700',
+    warning: 'bg-amber-50 text-amber-700',
+    info: 'bg-blue-50 text-blue-700',
+    danger: 'bg-red-50 text-red-700',
+  };
+  return <span className={cn('inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium', v[variant], className)}>{children}</span>;
+};
+
+// ============================================================================
+// TOAST
+// ============================================================================
+const ToastContext = createContext(null);
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const push = useCallback((msg, type = 'info') => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
+  }, []);
+  const toast = {
+    info: (m) => push(m, 'info'),
+    success: (m) => push(m, 'success'),
+    error: (m) => push(m, 'error'),
+  };
+  return (
+    <ToastContext.Provider value={toast}>
+      {children}
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none">
+        {toasts.map((t) => (
+          <div key={t.id} className={cn('px-4 py-2 rounded-full text-sm font-medium text-white shadow-lg animate-slide-up',
+            t.type === 'error' ? 'bg-red-600' : t.type === 'success' ? 'bg-emerald-600' : 'bg-ink')}>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+const useToast = () => useContext(ToastContext);
+
+// ============================================================================
+// STORE — LAYOUT
+// ============================================================================
+function StoreHeader({ cartCount }) {
+  const [query, setQuery] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    if (query.trim()) navigate(`/category/all?q=${encodeURIComponent(query.trim())}`);
+  };
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-line">
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="flex items-center justify-between gap-3 h-16">
+          <Link to="/" className="flex items-center gap-2 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-ink flex items-center justify-center">
+              <span className="text-gold font-bold text-lg">G</span>
+            </div>
+            <span className="hidden sm:block font-semibold text-[15px]">Gadget Store</span>
+          </Link>
+          <form onSubmit={submit} className="flex-1 max-w-md hidden md:block">
+            <div className="relative">
+              <Icon name="search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search phones, laptops, brands…"
+                className="w-full h-10 pl-10 pr-4 rounded-full bg-surface-sunken border border-transparent focus:border-line focus:bg-white text-sm outline-none transition" />
+            </div>
+          </form>
+          <div className="flex items-center gap-1">
+            <Link to="/account" className="hidden md:flex h-10 w-10 rounded-full hover:bg-surface-sunken items-center justify-center"><Icon name="user" size={20} /></Link>
+            <Link to="/cart" className="relative h-10 w-10 rounded-full hover:bg-surface-sunken flex items-center justify-center">
+              <Icon name="bag" size={20} />
+              {cartCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-gold text-white text-[10px] font-semibold flex items-center justify-center px-1">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
+            </Link>
+          </div>
+        </div>
+        <form onSubmit={submit} className="md:hidden pb-3">
+          <div className="relative">
+            <Icon name="search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search phones, laptops, brands…"
+              className="w-full h-10 pl-10 pr-4 rounded-full bg-surface-sunken text-sm outline-none focus:bg-white focus:border focus:border-line" />
+          </div>
+        </form>
+      </div>
+    </header>
+  );
+}
+
+function StoreBottomNav({ active, cartCount }) {
+  const items = [
+    { href: '/', label: 'Home', icon: 'home' },
+    { href: '/categories', label: 'Categories', icon: 'grid' },
+    { href: '/wishlist', label: 'Wishlist', icon: 'heart' },
+    { href: '/cart', label: 'Cart', icon: 'bag', badge: cartCount },
+    { href: '/account', label: 'Account', icon: 'user' },
+  ];
+  return (
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-line">
+      <div className="grid grid-cols-5 max-w-md mx-auto">
+        {items.map((it) => {
+          const isActive = it.href === '/' ? active === '/' : active.startsWith(it.href);
+          return (
+            <Link key={it.href} to={it.href}
+              className={cn('relative flex flex-col items-center justify-center gap-1 py-2.5 transition-colors', isActive ? 'text-ink' : 'text-zinc-500')}>
+              <div className="relative">
+                <Icon name={it.icon} size={20} strokeWidth={isActive ? 2.5 : 2} />
+                {it.badge > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 rounded-full bg-gold text-white text-[9px] font-semibold flex items-center justify-center px-1">
+                    {it.badge > 9 ? '9+' : it.badge}
+                  </span>
+                )}
+              </div>
+              <span className={cn('text-[10px]', isActive && 'font-semibold')}>{it.label}</span>
+              {isActive && <span className="absolute top-0 w-6 h-0.5 bg-gold rounded-full" />}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function StoreLayout({ active, children }) {
+  const { count } = useCart();
+  return (
+    <div className="min-h-screen bg-white pb-20 md:pb-0">
+      <StoreHeader cartCount={count} />
+      <main>{children}</main>
+      <StoreBottomNav active={active} cartCount={count} />
+    </div>
+  );
+}
+
+// ============================================================================
+// STORE — COMPONENTS
+// ============================================================================
+function ProductCard({ product }) {
+  const discount = product.comparePrice && product.comparePrice > product.price
+    ? Math.round((1 - product.price / product.comparePrice) * 100) : null;
+  return (
+    <Link to={`/product/${product.slug}`}
+      className="group block rounded-2xl overflow-hidden bg-white border border-line hover:shadow-xl transition-shadow">
+      <div className="relative aspect-square bg-surface-sunken overflow-hidden">
+        <img src={product.images[0]} alt={product.name}
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        {discount && (
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gold text-white text-[10px] font-bold">
+            -{discount}%
+          </span>
+        )}
+        {product.stock === 0 && (
+          <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+            <span className="text-xs font-semibold text-ink-soft">Out of stock</span>
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <p className="text-[11px] text-zinc-500 uppercase tracking-wide">{product.brand}</p>
+        <h3 className="mt-0.5 text-sm font-medium line-clamp-2 leading-tight">{product.name}</h3>
+        <div className="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+          <span className="text-[15px] font-semibold">{formatNGN(product.price)}</span>
+          {product.comparePrice && product.comparePrice > product.price && (
+            <span className="text-xs text-zinc-400 line-through">{formatNGN(product.comparePrice)}</span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function SectionHeader({ title, href }) {
+  return (
+    <div className="flex items-center justify-between mb-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {href && (
+        <Link to={href} className="text-sm text-gold font-medium flex items-center gap-1 hover:gap-2 transition-all">
+          See all <Icon name="arrow" size={14} />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function HeroBanner() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (BANNERS.length <= 1) return;
+    const iv = setInterval(() => setI((x) => (x + 1) % BANNERS.length), 6000);
+    return () => clearInterval(iv);
+  }, []);
+  const b = BANNERS[i];
+  return (
+    <div className="relative rounded-3xl overflow-hidden aspect-[16/9] md:aspect-[21/9] bg-ink">
+      <img src={b.imageUrl} alt={b.title} className="absolute inset-0 w-full h-full object-cover opacity-90" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
+      <div className="absolute inset-0 p-5 md:p-10 flex flex-col justify-end md:justify-center max-w-md">
+        <h1 className="text-white text-2xl md:text-4xl font-semibold leading-tight">{b.title}</h1>
+        <p className="text-white/80 mt-2 text-sm md:text-base line-clamp-2">{b.description}</p>
+        <Link to={b.buttonLink.replace('#', '')}
+          className="mt-4 self-start px-5 h-11 rounded-full bg-gold text-white text-sm font-medium inline-flex items-center hover:bg-gold-600 transition">
+          {b.buttonText}
+        </Link>
+      </div>
+      {BANNERS.length > 1 && (
+        <>
+          <button onClick={() => setI((x) => (x - 1 + BANNERS.length) % BANNERS.length)}
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 backdrop-blur text-white flex items-center justify-center hover:bg-white/30">
+            <Icon name="left" size={16} />
+          </button>
+          <button onClick={() => setI((x) => (x + 1) % BANNERS.length)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 backdrop-blur text-white flex items-center justify-center hover:bg-white/30">
+            <Icon name="right" size={16} />
+          </button>
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {BANNERS.map((_, idx) => (
+              <button key={idx} onClick={() => setI(idx)}
+                className={cn('h-1 rounded-full transition-all', idx === i ? 'w-6 bg-white' : 'w-1.5 bg-white/50')} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// STORE — PAGES
+// ============================================================================
+function HomePage() {
+  const featured = PRODUCTS.filter((p) => p.isFeatured);
+  const bestSellers = PRODUCTS.filter((p) => p.isBestSeller);
+  const newArrivals = PRODUCTS.filter((p) => p.isNewArrival);
+
+  return (
+    <StoreLayout active="/">
+      <div className="max-w-6xl mx-auto px-4 py-5 space-y-10">
+        <HeroBanner />
+        <section>
+          <SectionHeader title="Featured Products" href="/category/all" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            {featured.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
+        <section>
+          <SectionHeader title="Best Sellers" href="/category/all" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            {bestSellers.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
+        <section>
+          <SectionHeader title="New Arrivals" href="/category/all" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            {newArrivals.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
+      </div>
+    </StoreLayout>
+  );
+}
+
+function CategoryPage({ slug, query }) {
+  const cat = CATEGORIES.find((c) => c.slug === slug);
+  const [sort, setSort] = useState('newest');
+  const [search, setSearch] = useState(query || '');
+
+  let products = slug === 'all' ? [...PRODUCTS] : PRODUCTS.filter((p) => p.category === slug);
+  if (search.trim()) {
+    const q = search.toLowerCase();
+    products = products.filter((p) => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+  }
+  if (sort === 'price-asc') products.sort((a, b) => a.price - b.price);
+  if (sort === 'price-desc') products.sort((a, b) => b.price - a.price);
+
+  return (
+    <StoreLayout active="/categories">
+      <div className="max-w-6xl mx-auto px-4 py-5">
+        <div className="overflow-x-auto scrollbar-hide mb-5 -mx-4 px-4">
+          <div className="flex gap-2">
+            {CATEGORIES.map((c) => (
+              <Link key={c.id} to={`/category/${c.slug}`}
+                className={cn('shrink-0 px-4 h-9 rounded-full text-sm font-medium flex items-center transition',
+                  c.slug === slug ? 'bg-ink text-white' : 'bg-surface-sunken text-ink-soft hover:bg-zinc-200')}>
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <h1 className="text-xl font-semibold">{cat?.name ?? 'All Products'} <span className="text-sm text-zinc-500 font-normal">({products.length})</span></h1>
+          <select value={sort} onChange={(e) => setSort(e.target.value)}
+            className="h-9 px-3 rounded-lg border border-line bg-white text-sm outline-none">
+            <option value="newest">Sort: Newest</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+
+        {products.length === 0 ? (
+          <div className="text-center py-20">
+            <p className="text-sm text-zinc-500">No products match your search.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            {products.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        )}
+      </div>
+    </StoreLayout>
+  );
+}
+
+function ProductPage({ slug }) {
+  const product = PRODUCTS.find((p) => p.slug === slug);
+  const { add } = useCart();
+  const toast = useToast();
+  const [imgIdx, setImgIdx] = useState(0);
+  const [qty, setQty] = useState(1);
+
+  if (!product) {
+    return <StoreLayout active="/"><div className="p-10 text-center text-zinc-500">Product not found.</div></StoreLayout>;
+  }
+
+  const handleAdd = (go) => {
+    if (product.stock <= 0) { toast.error('Out of stock'); return; }
+    add({ productId: product.id, variantId: null, name: product.name, image: product.images[0], price: product.price, quantity: qty, stock: product.stock });
+    toast.success('Added to cart');
+    if (go) navigate('/cart');
+  };
+
+  const related = PRODUCTS.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+
+  return (
+    <StoreLayout active="/">
+      <div className="max-w-6xl mx-auto px-4 py-5">
+        <div className="text-xs text-zinc-500 mb-3 flex items-center gap-1.5 flex-wrap">
+          <Link to="/" className="hover:text-ink">Home</Link>
+          <Icon name="right" size={12} />
+          <Link to={`/category/${product.category}`} className="hover:text-ink capitalize">{product.category}</Link>
+          <Icon name="right" size={12} />
+          <span className="text-ink truncate">{product.name}</span>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6 lg:gap-10">
+          <div>
+            <div className="relative aspect-square bg-surface-sunken rounded-3xl overflow-hidden">
+              <img src={product.images[imgIdx]} alt={product.name} className="absolute inset-0 w-full h-full object-cover" />
+            </div>
+            <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-hide">
+              {product.images.map((im, i) => (
+                <button key={i} onClick={() => setImgIdx(i)}
+                  className={cn('relative w-16 h-16 shrink-0 rounded-xl overflow-hidden border-2 transition',
+                    i === imgIdx ? 'border-gold' : 'border-transparent')}>
+                  <img src={im} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs uppercase tracking-wider text-zinc-500">{product.brand}</p>
+            <h1 className="text-2xl md:text-3xl font-semibold mt-1 leading-tight">{product.name}</h1>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <Badge>{product.condition}</Badge>
+              {product.reviewCount > 0 && (
+                <span className="text-xs text-zinc-500">★ {product.rating.toFixed(1)} ({product.reviewCount})</span>
+              )}
+              <span className={cn('text-xs font-medium', product.stock > 0 ? 'text-emerald-600' : 'text-red-600')}>
+                {product.stock > 0 ? `In stock · ${product.stock}` : 'Out of stock'}
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-baseline gap-3 flex-wrap">
+              <span className="text-3xl font-semibold">{formatNGN(product.price)}</span>
+              {product.comparePrice && product.comparePrice > product.price && (
+                <span className="text-zinc-400 line-through text-lg">{formatNGN(product.comparePrice)}</span>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center gap-3">
+              <span className="text-sm font-medium">Qty</span>
+              <div className="inline-flex items-center border border-line rounded-xl overflow-hidden">
+                <button onClick={() => setQty(Math.max(1, qty - 1))} className="w-10 h-10 flex items-center justify-center hover:bg-surface-sunken">
+                  <Icon name="minus" size={14} />
+                </button>
+                <span className="w-12 text-center text-sm font-medium">{qty}</span>
+                <button onClick={() => setQty(Math.min(product.stock, qty + 1))} disabled={qty >= product.stock}
+                  className="w-10 h-10 flex items-center justify-center hover:bg-surface-sunken disabled:opacity-40">
+                  <Icon name="plus" size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-2">
+              <Button variant="outline" size="md" onClick={() => handleAdd(false)} className="flex-1">Add to Cart</Button>
+              <Button variant="gold" size="md" onClick={() => handleAdd(true)} className="flex-1" disabled={product.stock === 0}>Buy Now</Button>
+              <Button variant="ghost" size="icon" aria-label="Wishlist"><Icon name="heart" size={18} /></Button>
+            </div>
+
+            <div className="mt-6 space-y-2 text-sm text-zinc-600">
+              <div className="flex items-center gap-2"><Icon name="truck" size={16} className="text-gold" /> Free delivery on orders above ₦200,000</div>
+              <div className="flex items-center gap-2"><Icon name="shield" size={16} className="text-gold" /> {product.warrantyMonths} months warranty</div>
+            </div>
+
+            <div className="mt-6 border-t border-line pt-5">
+              <h3 className="text-sm font-semibold mb-2">Description</h3>
+              <p className="text-sm text-zinc-600 leading-relaxed">{product.description}</p>
+            </div>
+
+            <div className="mt-6 border-t border-line pt-5">
+              <h3 className="text-sm font-semibold mb-3">Specifications</h3>
+              <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                {Object.entries(product.specs).map(([k, v]) => (
+                  <React.Fragment key={k}>
+                    <dt className="text-zinc-500">{k.replace(/_/g, ' ')}</dt>
+                    <dd className="text-ink font-medium">{v}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        {related.length > 0 && (
+          <section className="mt-14">
+            <SectionHeader title="You may also like" />
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+              {related.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          </section>
+        )}
+      </div>
+    </StoreLayout>
+  );
+}
+
+function CartPage() {
+  const { items, updateQty, remove, subtotal, count } = useCart();
+  if (items.length === 0) {
+    return (
+      <StoreLayout active="/cart">
+        <div className="max-w-md mx-auto text-center px-4 py-20">
+          <div className="w-16 h-16 rounded-full bg-surface-sunken flex items-center justify-center mx-auto mb-5">
+            <Icon name="bag" size={28} className="text-zinc-400" />
+          </div>
+          <h1 className="text-xl font-semibold">Your cart is empty</h1>
+          <p className="text-sm text-zinc-500 mt-2">Browse our catalogue and start shopping</p>
+          <Link to="/"><Button variant="gold" size="pill" className="mt-6">Shop gadgets</Button></Link>
+        </div>
+      </StoreLayout>
+    );
+  }
+  return (
+    <StoreLayout active="/cart">
+      <div className="max-w-4xl mx-auto px-4 py-6">
+        <h1 className="text-2xl font-semibold mb-5">Your cart <span className="text-sm text-zinc-500 font-normal">({count} items)</span></h1>
+        <div className="space-y-3">
+          {items.map((item) => (
+            <div key={`${item.productId}-${item.variantId}`} className="flex gap-3 p-3 rounded-2xl border border-line bg-white">
+              <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-surface-sunken shrink-0">
+                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-medium line-clamp-2">{item.name}</h3>
+                <p className="text-sm font-semibold mt-1">{formatNGN(item.price)}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="inline-flex items-center border border-line rounded-lg overflow-hidden">
+                    <button onClick={() => updateQty(item.productId, item.variantId, item.quantity - 1)}
+                      className="w-8 h-8 flex items-center justify-center hover:bg-surface-sunken"><Icon name="minus" size={12} /></button>
+                    <span className="w-8 text-center text-sm">{item.quantity}</span>
+                    <button onClick={() => updateQty(item.productId, item.variantId, item.quantity + 1)}
+                      disabled={item.quantity >= item.stock}
+                      className="w-8 h-8 flex items-center justify-center hover:bg-surface-sunken disabled:opacity-40"><Icon name="plus" size={12} /></button>
+                  </div>
+                  <button onClick={() => remove(item.productId, item.variantId)}
+                    className="ml-auto text-zinc-400 hover:text-red-600 p-1.5"><Icon name="trash" size={16} /></button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 p-4 rounded-2xl bg-surface-muted">
+          <div className="flex items-center justify-between text-sm text-zinc-600">
+            <span>Subtotal</span>
+            <span className="font-medium text-ink">{formatNGN(subtotal)}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm text-zinc-600 mt-1.5">
+            <span>Delivery</span>
+            <span className="text-xs">Calculated at checkout</span>
+          </div>
+          <Link to="/checkout" className="block mt-4">
+            <Button variant="gold" size="lg" className="w-full">Proceed to checkout</Button>
+          </Link>
+        </div>
+      </div>
+    </StoreLayout>
+  );
+}
+
+function CheckoutPage() {
+  const { items, subtotal, clear } = useCart();
+  const { setOrders } = useSession();
+  const toast = useToast();
+  const [form, setForm] = useState({
+    firstName: 'Ada', lastName: 'Obi', email: 'ada@example.com', phone: '+234 803 555 0100',
+    street: '12 Admiralty Way', city: 'Lekki', state: 'Lagos',
+    method: 'DELIVERY',
+  });
+  const [processing, setProcessing] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const handlePay = (e) => {
+    e.preventDefault();
+    if (items.length === 0) { toast.error('Cart is empty'); return; }
+    setProcessing(true);
+    setTimeout(() => {
+      const orderNumber = 'GAD-' + (10000 + Math.floor(Math.random() * 90000));
+      const deliveryFee = form.method === 'DELIVERY' ? 5000 : 0;
+      const total = subtotal + deliveryFee;
+      const newOrder = {
+        id: 'o' + Date.now(),
+        orderNumber,
+        status: 'PAID',
+        paymentStatus: 'SUCCESS',
+        subtotal, deliveryFee, discount: 0, total,
+        createdAt: new Date().toISOString(),
+        items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, image: i.image })),
+        deliveryAddress: { street: form.street, city: form.city, state: form.state, phone: form.phone },
+        customer: { name: `${form.firstName} ${form.lastName}`, email: form.email, phone: form.phone },
+        timeline: [
+          { status: 'PENDING', at: new Date().toISOString() },
+          { status: 'PAID', at: new Date().toISOString() },
+        ],
+      };
+      setOrders((prev) => [newOrder, ...prev]);
+      clear();
+      setResult({ orderNumber });
+      setProcessing(false);
+    }, 2000);
+  };
+
+  if (items.length === 0 && !result) {
+    return <StoreLayout active="/cart"><div className="p-10 text-center text-zinc-500">Your cart is empty.</div></StoreLayout>;
+  }
+
+  if (result) {
+    return (
+      <StoreLayout active="/cart">
+        <div className="max-w-md mx-auto text-center px-4 py-20">
+          <Icon name="checkCircle" size={56} className="text-emerald-600 mx-auto" />
+          <h1 className="text-xl font-semibold mt-4">Payment confirmed</h1>
+          <p className="text-sm text-zinc-500 mt-2">Order <strong>{result.orderNumber}</strong> confirmed</p>
+          <div className="flex gap-2 mt-6 justify-center">
+            <Button variant="gold" size="pill" onClick={() => navigate(`/orders/${result.orderNumber}`)}>Track order</Button>
+            <Button variant="outline" size="pill" onClick={() => navigate('/')}>Continue shopping</Button>
+          </div>
+        </div>
+      </StoreLayout>
+    );
+  }
+
+  return (
+    <StoreLayout active="/cart">
+      <div className="max-w-4xl mx-auto px-4 py-6 grid md:grid-cols-[1fr_360px] gap-6">
+        <form onSubmit={handlePay} className="space-y-6">
+          <section>
+            <h2 className="text-base font-semibold mb-3">Contact</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="First name" required value={form.firstName} onChange={set('firstName')} />
+              <Input placeholder="Last name" required value={form.lastName} onChange={set('lastName')} />
+              <Input type="email" placeholder="Email" required className="col-span-2" value={form.email} onChange={set('email')} />
+              <Input type="tel" placeholder="Phone" required className="col-span-2" value={form.phone} onChange={set('phone')} />
+            </div>
+          </section>
+          <section>
+            <h2 className="text-base font-semibold mb-3">Delivery method</h2>
+            <div className="grid grid-cols-2 gap-2">
+              {['DELIVERY', 'PICKUP'].map((m) => (
+                <button type="button" key={m} onClick={() => setForm((f) => ({ ...f, method: m }))}
+                  className={cn('h-12 rounded-xl border text-sm font-medium transition',
+                    form.method === m ? 'border-ink bg-ink text-white' : 'border-line')}>
+                  {m === 'DELIVERY' ? 'Delivery' : 'Pickup'}
+                </button>
+              ))}
+            </div>
+          </section>
+          {form.method === 'DELIVERY' && (
+            <section>
+              <h2 className="text-base font-semibold mb-3">Address</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <Input placeholder="Street address" required className="col-span-2" value={form.street} onChange={set('street')} />
+                <Input placeholder="City" required value={form.city} onChange={set('city')} />
+                <Input placeholder="State" required value={form.state} onChange={set('state')} />
+              </div>
+            </section>
+          )}
+          <Button type="submit" variant="gold" size="lg" className="w-full" disabled={processing}>
+            {processing ? 'Redirecting to Paystack…' : `Pay ${formatNGN(subtotal + (form.method === 'DELIVERY' ? 5000 : 0))}`}
+          </Button>
+          <p className="text-xs text-zinc-500 text-center">Demo mode: no real payment is processed.</p>
+        </form>
+        <aside className="md:sticky md:top-24 h-fit p-4 rounded-2xl bg-surface-muted">
+          <h3 className="text-sm font-semibold mb-3">Order summary</h3>
+          <div className="space-y-2 text-sm">
+            {items.map((i) => (
+              <div key={`${i.productId}-${i.variantId}`} className="flex justify-between text-zinc-600 gap-2">
+                <span className="line-clamp-1">{i.quantity}× {i.name}</span>
+                <span className="shrink-0">{formatNGN(i.price * i.quantity)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 pt-3 border-t border-line space-y-1 text-sm">
+            <div className="flex justify-between"><span>Subtotal</span><span>{formatNGN(subtotal)}</span></div>
+            <div className="flex justify-between"><span>Delivery</span><span>{formatNGN(form.method === 'DELIVERY' ? 5000 : 0)}</span></div>
+            <div className="flex justify-between font-semibold pt-1"><span>Total</span><span>{formatNGN(subtotal + (form.method === 'DELIVERY' ? 5000 : 0))}</span></div>
+          </div>
+        </aside>
+      </div>
+    </StoreLayout>
+  );
+}
+
+function OrderTrackingPage({ orderNumber }) {
+  const { orders } = useSession();
+  const order = orders.find((o) => o.orderNumber === orderNumber || o.id === orderNumber);
+  if (!order) {
+    return <StoreLayout active="/account"><div className="p-10 text-center text-zinc-500">Order not found.</div></StoreLayout>;
+  }
+  const steps = [
+    { key: 'PENDING', label: 'Order placed' },
+    { key: 'PAID', label: 'Payment confirmed' },
+    { key: 'PROCESSING', label: 'Processing' },
+    { key: 'READY_FOR_DISPATCH', label: 'Ready for dispatch' },
+    { key: 'SHIPPED', label: 'Shipped' },
+    { key: 'DELIVERED', label: 'Delivered' },
+  ];
+  const done = new Set(order.timeline.map((t) => t.status));
+
+  return (
+    <StoreLayout active="/account">
+      <div className="max-w-3xl mx-auto px-4 py-6">
+        <div className="flex items-start justify-between flex-wrap gap-3">
+          <div>
+            <p className="text-xs text-zinc-500">Order</p>
+            <h1 className="text-2xl font-semibold">{order.orderNumber}</h1>
+            <p className="text-sm text-zinc-500 mt-1">Placed {formatDate(order.createdAt, true)}</p>
+          </div>
+          <Badge variant={order.status === 'DELIVERED' ? 'success' : order.status === 'CANCELLED' ? 'danger' : 'gold'}>
+            {order.status.replace(/_/g, ' ')}
+          </Badge>
+        </div>
+        <div className="mt-8 p-5 rounded-2xl border border-line bg-white">
+          <div className="space-y-0">
+            {steps.map((step, i) => {
+              const isDone = done.has(step.key);
+              const active = order.status === step.key;
+              const event = order.timeline.find((t) => t.status === step.key);
+              return (
+                <div key={step.key} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    {isDone ? (
+                      <Icon name="checkCircle" size={20} className="text-gold shrink-0" />
+                    ) : (
+                      <Icon name="circle" size={20} className={cn('shrink-0', active ? 'text-gold' : 'text-zinc-300')} />
+                    )}
+                    {i < steps.length - 1 && <div className={cn('w-px flex-1 my-1', isDone ? 'bg-gold' : 'bg-line')} />}
+                  </div>
+                  <div className={cn('pb-5 flex-1', !isDone && !active && 'opacity-50')}>
+                    <p className="text-sm font-medium">{step.label}</p>
+                    {event && <p className="text-xs text-zinc-500 mt-0.5">{formatDate(event.at, true)}</p>}
+                    {step.key === 'SHIPPED' && order.trackingNumber && (
+                      <p className="text-xs text-zinc-600 mt-1">Tracking: <span className="font-mono">{order.trackingNumber}</span></p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-6 rounded-2xl border border-line bg-white p-4">
+          <h2 className="text-sm font-semibold mb-3">Items</h2>
+          <div className="space-y-2 text-sm">
+            {order.items.map((it, i) => (
+              <div key={i} className="flex justify-between">
+                <span>{it.quantity}× {it.name}</span>
+                <span className="font-medium">{formatNGN(it.price * it.quantity)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 pt-4 border-t border-line space-y-1 text-sm">
+            <div className="flex justify-between text-zinc-600"><span>Subtotal</span><span>{formatNGN(order.subtotal)}</span></div>
+            <div className="flex justify-between text-zinc-600"><span>Delivery</span><span>{formatNGN(order.deliveryFee)}</span></div>
+            <div className="flex justify-between font-semibold pt-2"><span>Total</span><span>{formatNGN(order.total)}</span></div>
+          </div>
+        </div>
+      </div>
+    </StoreLayout>
+  );
+}
+
+function AccountPage() {
+  const { orders } = useSession();
+  return (
+    <StoreLayout active="/account">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
+        <div className="p-5 rounded-2xl border border-line bg-white flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-gold-50 text-gold flex items-center justify-center font-bold text-xl">A</div>
+          <div>
+            <p className="font-semibold">Ada Obi</p>
+            <p className="text-xs text-zinc-500">ada@example.com</p>
+          </div>
+        </div>
+        <Link to="/support" className="block p-4 rounded-2xl border border-line bg-white hover:border-ink transition flex items-center gap-3">
+          <Icon name="message" size={20} className="text-gold" />
+          <span className="flex-1 text-sm font-medium">Help & Support</span>
+          <Icon name="right" size={16} className="text-zinc-400" />
+        </Link>
+        <div>
+          <h2 className="text-base font-semibold mb-3">My orders</h2>
+          {orders.length === 0 ? (
+            <p className="text-sm text-zinc-500">No orders yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {orders.map((o) => (
+                <Link key={o.id} to={`/orders/${o.orderNumber}`}
+                  className="block p-4 rounded-2xl border border-line bg-white hover:border-ink transition">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-mono text-zinc-500">{o.orderNumber}</p>
+                      <p className="text-sm font-medium mt-0.5">{o.items[0]?.name} · {formatNGN(o.total)}</p>
+                    </div>
+                    <Badge variant={o.status === 'DELIVERED' ? 'success' : 'gold'}>{o.status.replace(/_/g, ' ')}</Badge>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </StoreLayout>
+  );
+}
+
+function SupportPage() {
+  const { conversations, setConversations } = useSession();
+  const toast = useToast();
+  const [showNew, setShowNew] = useState(false);
+  const [newSubject, setNewSubject] = useState('');
+  const [newBody, setNewBody] = useState('');
+
+  const createTicket = (e) => {
+    e.preventDefault();
+    if (!newSubject.trim() || !newBody.trim()) return;
+    const id = 'c' + Date.now();
+    const num = 'SUP-2026-' + String(10000 + Math.floor(Math.random() * 90000));
+    const conv = {
+      id, conversationNumber: num, subject: newSubject, category: 'OTHER',
+      priority: 'NORMAL', status: 'OPEN',
+      customer: { name: 'Ada Obi', email: 'ada@example.com' }, assignedTo: null,
+      lastMessageAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+      unreadForAdmin: 1, unreadForCustomer: 0,
+      messages: [{
+        id: 'm' + Date.now(), senderType: 'CUSTOMER', senderName: 'Ada Obi',
+        body: newBody, attachments: [], createdAt: new Date().toISOString(),
+      }],
+    };
+    setConversations((prev) => [conv, ...prev]);
+    setShowNew(false); setNewSubject(''); setNewBody('');
+    toast.success('Ticket submitted');
+    navigate(`/support/chat/${id}`);
+  };
+
+  return (
+    <StoreLayout active="/">
+      <div className="max-w-3xl mx-auto px-4 py-6">
+        <h1 className="text-2xl font-semibold">Help & Support</h1>
+        <p className="text-sm text-zinc-500 mt-1">We reply inside this website. No WhatsApp, ever.</p>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+          <button onClick={() => setShowNew(true)} className="p-4 rounded-2xl bg-surface-muted hover:bg-surface-sunken transition text-center">
+            <Icon name="message" size={22} className="mx-auto text-gold" />
+            <p className="text-xs font-medium mt-2">New ticket</p>
+          </button>
+          <Link to="/account" className="p-4 rounded-2xl bg-surface-muted hover:bg-surface-sunken transition text-center">
+            <Icon name="package" size={22} className="mx-auto text-gold" />
+            <p className="text-xs font-medium mt-2">Track order</p>
+          </Link>
+          <a href="#faqs" className="p-4 rounded-2xl bg-surface-muted hover:bg-surface-sunken transition text-center">
+            <Icon name="alert" size={22} className="mx-auto text-gold" />
+            <p className="text-xs font-medium mt-2">Browse FAQs</p>
+          </a>
+          <Link to="/support/chat/c1" className="p-4 rounded-2xl bg-surface-muted hover:bg-surface-sunken transition text-center">
+            <Icon name="mail" size={22} className="mx-auto text-gold" />
+            <p className="text-xs font-medium mt-2">Contact us</p>
+          </Link>
+        </div>
+
+        {conversations.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-base font-semibold mb-3">Your conversations</h2>
+            <div className="space-y-2">
+              {conversations.map((c) => (
+                <Link key={c.id} to={`/support/chat/${c.id}`}
+                  className="block p-4 rounded-2xl border border-line bg-white hover:border-ink transition">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-zinc-500">{c.conversationNumber}</p>
+                      <p className="text-sm font-medium truncate mt-0.5">{c.subject}</p>
+                    </div>
+                    <Badge variant={c.status === 'RESOLVED' ? 'success' : c.status === 'IN_PROGRESS' ? 'info' : 'gold'}>
+                      {c.status.replace(/_/g, ' ')}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-zinc-400 mt-1.5">{relTime(c.lastMessageAt)}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section id="faqs" className="mt-10">
+          <h2 className="text-base font-semibold mb-3">Frequently asked questions</h2>
+          <div className="space-y-2">
+            {FAQS.map((f) => (
+              <details key={f.id} className="group p-4 rounded-2xl border border-line bg-white open:border-ink transition">
+                <summary className="flex items-center justify-between cursor-pointer text-sm font-medium list-none">
+                  {f.question}
+                  <span className="text-zinc-400 group-open:rotate-45 transition text-lg leading-none">+</span>
+                </summary>
+                <p className="text-sm text-zinc-600 mt-3 leading-relaxed">{f.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {showNew && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowNew(false)}>
+            <div className="bg-white rounded-2xl p-5 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-base font-semibold mb-4">Submit a ticket</h3>
+              <form onSubmit={createTicket} className="space-y-3">
+                <Input placeholder="Subject" value={newSubject} onChange={(e) => setNewSubject(e.target.value)} required />
+                <textarea placeholder="Describe the issue…" value={newBody} onChange={(e) => setNewBody(e.target.value)} required rows={5}
+                  className="w-full px-4 py-3 rounded-xl border border-line bg-white text-sm placeholder:text-zinc-400 focus:outline-none focus:border-ink resize-none" />
+                <div className="flex gap-2 justify-end">
+                  <Button type="button" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
+                  <Button type="submit" variant="gold">Submit</Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </StoreLayout>
+  );
+}
+
+function ChatWindow({ conversationId, viewerKind }) {
+  const { conversations, setConversations } = useSession();
+  const conv = conversations.find((c) => c.id === conversationId);
+  const [body, setBody] = useState('');
+  const [internal, setInternal] = useState(false);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [conv?.messages.length]);
+
+  if (!conv) return null;
+
+  const send = (e) => {
+    e.preventDefault();
+    if (!body.trim()) return;
+    const isNote = viewerKind === 'ADMIN' && internal;
+    const msg = {
+      id: 'm' + Date.now(), senderType: viewerKind, senderName: viewerKind === 'ADMIN' ? 'Amara' : 'Ada Obi',
+      body, isInternalNote: isNote, attachments: [], createdAt: new Date().toISOString(),
+    };
+    setConversations((prev) => prev.map((c) => c.id === conv.id
+      ? { ...c, messages: [...c.messages, msg], lastMessageAt: new Date().toISOString() }
+      : c));
+    setBody('');
+  };
+
+  // FIX: Filter internal notes when the viewer is a customer — internal
+  // notes must never be visible to the customer, even if they somehow
+  // share the same conversation data.
+  const visibleMessages = conv.messages.filter(
+    (m) => viewerKind === 'ADMIN' || !m.isInternalNote
+  );
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-140px)] md:h-[600px] rounded-2xl border border-line bg-white overflow-hidden">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
+        {visibleMessages.map((m) => {
+          const mine = m.senderType === viewerKind;
+          return (
+            <div key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+              <div className={cn('max-w-[80%] rounded-2xl px-4 py-2.5 text-sm',
+                m.isInternalNote ? 'bg-amber-50 border border-amber-200'
+                  : mine ? 'bg-ink text-white'
+                  : 'bg-surface-sunken text-ink')}>
+                {m.isInternalNote && (
+                  <div className="flex items-center gap-1 text-[10px] text-amber-700 font-semibold mb-1">
+                    <Icon name="lock" size={10} /> Internal note
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                <p className={cn('text-[10px] mt-1', mine && !m.isInternalNote ? 'text-white/60' : 'text-zinc-500')}>
+                  {relTime(m.createdAt)}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <form onSubmit={send} className="border-t border-line p-3 space-y-2">
+        {viewerKind === 'ADMIN' && (
+          <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
+            <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="accent-gold" />
+            Internal note (invisible to customer)
+          </label>
+        )}
+        <div className="flex items-center gap-2">
+          <button type="button" className="h-10 w-10 rounded-full hover:bg-surface-sunken flex items-center justify-center shrink-0">
+            <Icon name="paperclip" size={16} />
+          </button>
+          <input value={body} onChange={(e) => setBody(e.target.value)}
+            placeholder={internal ? 'Internal note…' : 'Write a message…'}
+            className="flex-1 h-10 px-3 rounded-full bg-surface-sunken text-sm outline-none focus:bg-white focus:ring-1 focus:ring-ink/10" />
+          <button type="submit" disabled={!body.trim()}
+            className="h-10 w-10 rounded-full bg-gold text-white flex items-center justify-center disabled:opacity-40 shrink-0">
+            <Icon name="send" size={16} />
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function ChatPage({ conversationId }) {
+  const { conversations } = useSession();
+  const conv = conversations.find((c) => c.id === conversationId);
+  if (!conv) return <StoreLayout active="/"><div className="p-10 text-center text-zinc-500">Conversation not found.</div></StoreLayout>;
+  return (
+    <StoreLayout active="/support">
+      <div className="max-w-3xl mx-auto px-4 py-6">
+        <div className="mb-4">
+          <Link to="/support" className="text-xs text-zinc-500 hover:text-ink">← Back to support</Link>
+          <h1 className="text-lg font-semibold mt-1">{conv.subject}</h1>
+          <div className="flex items-center gap-2 mt-1">
+            <Badge variant={conv.status === 'RESOLVED' ? 'success' : 'gold'}>{conv.status.replace(/_/g, ' ')}</Badge>
+            <span className="text-xs text-zinc-500 font-mono">{conv.conversationNumber}</span>
+          </div>
+        </div>
+        <ChatWindow key={conversationId} conversationId={conversationId} viewerKind="CUSTOMER" />
+      </div>
+    </StoreLayout>
+  );
+}
+
+// ============================================================================
+// ADMIN — LOGIN
+// ============================================================================
+function AdminLoginPage() {
+  const { setSession } = useSession();
+  const toast = useToast();
+  const [email, setEmail] = useState(ADMIN.email);
+  const [password, setPassword] = useState('password');
+  const [loading, setLoading] = useState(false);
+
+  const submit = (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => {
+      if (email === ADMIN.email && password === 'password') {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        setSession({
+          email, state: 'pending_otp',
+          otp: { code, expiresAt: Date.now() + 5 * 60 * 1000, attempts: 0 },
+          lastActivity: Date.now(),
+          createdAt: Date.now(),
+        });
+        navigate('/admin/otp');
+      } else {
+        toast.error('Invalid credentials');
+      }
+      setLoading(false);
+    }, 600);
+  };
+
+  return (
+    <div className="min-h-screen bg-surface-muted flex items-center justify-center px-4">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <div className="w-14 h-14 rounded-2xl bg-ink mx-auto flex items-center justify-center">
+            <Icon name="shield" size={28} className="text-gold" />
+          </div>
+          <h1 className="text-xl font-semibold mt-4">Admin Sign In</h1>
+          <p className="text-sm text-zinc-500 mt-1">Protected by email verification</p>
+        </div>
+        <form onSubmit={submit} className="bg-white rounded-2xl p-6 border border-line space-y-3">
+          <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Button type="submit" variant="gold" size="lg" className="w-full" disabled={loading}>
+            {loading ? 'Signing in…' : 'Continue'}
+          </Button>
+        </form>
+        <div className="mt-4 p-3 rounded-xl bg-gold-50 text-xs text-gold-600 text-center">
+          <strong>Demo credentials:</strong> admin@buyerstore.com / password
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// ADMIN — OTP
+// ============================================================================
+function AdminOtpPage() {
+  const { session, setSession } = useSession();
+  const toast = useToast();
+  const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const [resendIn, setResendIn] = useState(60);
+  const [expiresIn, setExpiresIn] = useState(300);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!session) { navigate('/admin/login'); return; }
+    if (session.state === 'active') { navigate('/admin'); return; }
+    if (!session.otp || session.otp.expiresAt < Date.now() || session.otp.attempts >= 5) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = Date.now() + 5 * 60 * 1000;
+      setSession({ ...session, otp: { code, expiresAt, attempts: 0 } });
+      setResendIn(60);
+      setExpiresIn(300);
+    } else {
+      // FIX: sync countdown with actual remaining time after page reload
+      const remaining = Math.max(0, Math.floor((session.otp.expiresAt - Date.now()) / 1000));
+      setExpiresIn(remaining);
+      setResendIn(Math.min(60, remaining));
+    }
+  }, []);
+
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setResendIn((s) => Math.max(0, s - 1));
+      setExpiresIn((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  if (!session) return null;
+
+  const handleChange = (i, v) => {
+    const d = v.replace(/\D/g, '').slice(0, 1);
+    setDigits((ds) => { const n = [...ds]; n[i] = d; return n; });
+    if (d && i < 5) document.getElementById(`otp-${i + 1}`)?.focus();
+  };
+  const handlePaste = (e) => {
+    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (text.length === 6) { setDigits(text.split('')); e.preventDefault(); }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (digits.some((d) => !d)) { toast.error('Enter all 6 digits'); return; }
+    setSubmitting(true);
+    setTimeout(() => {
+      const code = digits.join('');
+      if (session.otp.expiresAt < Date.now()) {
+        toast.error('Code expired. Request a new one.');
+      } else if (code === session.otp.code) {
+        setSession({ ...session, state: 'active', lastActivity: Date.now(), otp: null });
+        toast.success('Verified');
+        navigate('/admin');
+      } else {
+        const attempts = (session.otp.attempts || 0) + 1;
+        if (attempts >= 5) {
+          setSession({ ...session, otp: { ...session.otp, attempts } });
+          toast.error('Too many attempts. Request a new code.');
+        } else {
+          setSession({ ...session, otp: { ...session.otp, attempts } });
+          setDigits(['', '', '', '', '', '']);
+          toast.error(`Wrong code. ${5 - attempts} attempt${5 - attempts === 1 ? '' : 's'} left.`);
+        }
+      }
+      setSubmitting(false);
+    }, 300);
+  };
+
+  const resend = () => {
+    if (resendIn > 0) return;
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setSession({ ...session, otp: { code, expiresAt: Date.now() + 5 * 60 * 1000, attempts: 0 } });
+    setResendIn(60); setExpiresIn(300); setDigits(['', '', '', '', '', '']);
+    toast.success('New code sent');
+  };
+
+  const signOut = () => { setSession(null); navigate('/admin/login'); };
+
+  const disabled = (session.otp?.attempts || 0) >= 5;
+  const mm = String(Math.floor(expiresIn / 60)).padStart(2, '0');
+  const ss = String(expiresIn % 60).padStart(2, '0');
+
+  return (
+    <div className="min-h-screen bg-surface-muted flex items-center justify-center px-4">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 rounded-2xl bg-ink mx-auto flex items-center justify-center">
+            <Icon name="mail" size={28} className="text-gold" />
+          </div>
+          <h1 className="text-xl font-semibold mt-4">Verify your sign-in</h1>
+          <p className="text-sm text-zinc-500 mt-1">Enter the 6-digit code sent to your email</p>
+        </div>
+        <form onSubmit={submit} className="bg-white rounded-2xl p-6 border border-line space-y-4">
+          <div className="flex justify-between gap-1.5" onPaste={handlePaste}>
+            {digits.map((d, i) => (
+              <input key={i} id={`otp-${i}`} value={d} onChange={(e) => handleChange(i, e.target.value)}
+                onKeyDown={(e) => e.key === 'Backspace' && !digits[i] && i > 0 && document.getElementById(`otp-${i - 1}`)?.focus()}
+                inputMode="numeric" maxLength={1} disabled={disabled}
+                className="w-full aspect-square text-center text-xl font-semibold rounded-xl border border-line bg-white focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:opacity-50" />
+            ))}
+          </div>
+          <p className="text-xs text-zinc-500 text-center">Code expires in {mm}:{ss}</p>
+          <Button type="submit" variant="gold" size="lg" className="w-full" disabled={submitting || disabled}>
+            {submitting ? 'Verifying…' : 'Verify & Continue'}
+          </Button>
+          <div className="flex items-center justify-between text-xs">
+            <button type="button" onClick={resend} disabled={resendIn > 0}
+              className="text-gold font-medium disabled:text-zinc-400">
+              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+            </button>
+            <button type="button" onClick={signOut} className="text-zinc-500 flex items-center gap-1 hover:text-ink">
+              <Icon name="logout" size={12} /> Sign out
+            </button>
+          </div>
+        </form>
+        <div className="mt-4 p-3 rounded-xl bg-ink text-white text-xs text-center">
+          <strong className="text-gold">Demo OTP:</strong> <span className="font-mono font-bold text-gold text-base">{session.otp?.code}</span>
+          <p className="text-white/60 mt-1 text-[10px]">In production, this arrives by email only.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// ADMIN — LAYOUT
+// ============================================================================
+function AdminLayout({ active, children }) {
+  const { session, setSession } = useSession();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!session) { navigate('/admin/login'); return; }
+    if (session.state === 'pending_otp') { navigate('/admin/otp'); return; }
+    if (session.state === 'locked') { navigate('/admin/otp'); return; }
+  }, [session]);
+
+  useEffect(() => {
+    if (!session || session.state !== 'active') return;
+    const idleMs = 10 * 60 * 1000;
+    let lastActivity = Date.now();
+    const reset = () => { lastActivity = Date.now(); };
+    const check = () => {
+      if (Date.now() - lastActivity > idleMs) {
+        setSession({ ...session, state: 'locked', otp: null });
+        navigate('/admin/otp');
+      }
+    };
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    const iv = setInterval(check, 5000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, reset));
+      clearInterval(iv);
+    };
+  }, [session, setSession]);
+
+  const lockNow = () => {
+    setSession({ ...session, state: 'locked', otp: null });
+    navigate('/admin/otp');
+  };
+  const signOut = () => { setSession(null); navigate('/admin/login'); };
+
+  if (!session || session.state !== 'active') return null;
+
+  const nav = [
+    { to: '/admin', label: 'Dashboard', icon: 'dashboard', exact: true },
+    { to: '/admin/products', label: 'Products', icon: 'package' },
+    { to: '/admin/orders', label: 'Orders', icon: 'bag' },
+    { to: '/admin/support', label: 'Support', icon: 'message' },
+    { to: '/admin/customers', label: 'Customers', icon: 'users' },
+    { to: '/admin/delivery', label: 'Delivery', icon: 'truck' },
+    { to: '/admin/marketing', label: 'Marketing', icon: 'megaphone' },
+    { to: '/admin/reports', label: 'Reports', icon: 'barChart' },
+    { to: '/admin/settings', label: 'Settings', icon: 'settings' },
+  ];
+
+  const SidebarContent = (
+    <div className="h-full flex flex-col bg-ink text-white">
+      <div className="p-5 flex items-center gap-2 border-b border-white/10">
+        <div className="w-9 h-9 rounded-lg bg-gold flex items-center justify-center">
+          <span className="text-ink font-bold">G</span>
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold text-sm truncate">Gadget Store</p>
+          <p className="text-xs text-white/60 truncate capitalize">{ADMIN.role.replace('_', ' ').toLowerCase()}</p>
+        </div>
+      </div>
+      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+        {nav.map((n) => {
+          const isActive = n.exact ? active === n.to : active.startsWith(n.to);
+          return (
+            <Link key={n.to} to={n.to} onClick={() => setDrawerOpen(false)}
+              className={cn('flex items-center gap-3 px-3 h-10 rounded-lg text-sm transition',
+                isActive ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white')}>
+              <Icon name={n.icon} size={16} />
+              <span>{n.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="p-3 border-t border-white/10 space-y-1">
+        <div className="flex items-center gap-2 px-3 py-2 text-sm">
+          <div className="w-8 h-8 rounded-full bg-gold/20 text-gold flex items-center justify-center font-semibold text-xs">
+            {ADMIN.name[0]}
+          </div>
+          <span className="truncate text-white/80">{ADMIN.name}</span>
+        </div>
+        <button onClick={lockNow} className="w-full flex items-center gap-3 px-3 h-9 rounded-lg text-sm text-white/70 hover:bg-white/5 hover:text-white">
+          <Icon name="lock" size={14} /> Lock now
+        </button>
+        <button onClick={signOut} className="w-full flex items-center gap-3 px-3 h-9 rounded-lg text-sm text-white/70 hover:bg-white/5 hover:text-white">
+          <Icon name="logout" size={14} /> Sign out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-surface-muted">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 z-30">{SidebarContent}</aside>
+
+      <button onClick={() => setDrawerOpen(true)}
+        className="md:hidden fixed top-3 left-3 z-40 h-10 w-10 rounded-lg bg-ink text-white flex items-center justify-center">
+        <Icon name="menu" size={20} />
+      </button>
+
+      {drawerOpen && (
+        <div className="md:hidden fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute inset-y-0 left-0 w-64">
+            {SidebarContent}
+            <button onClick={() => setDrawerOpen(false)} className="absolute top-3 right-3 text-white/80">
+              <Icon name="x" size={20} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="md:ml-64">
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-line">
+          <div className="h-16 px-4 md:px-6 flex items-center gap-3">
+            <h1 className="text-lg font-semibold capitalize ml-12 md:ml-0">
+              {active === '/admin' ? 'Dashboard' : active.split('/')[2]?.replace('-', ' ') || ''}
+            </h1>
+            <div className="hidden md:flex flex-1 max-w-sm ml-auto relative">
+              <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <input placeholder="Search…" className="w-full h-9 pl-9 pr-4 rounded-full bg-surface-sunken text-sm outline-none" />
+            </div>
+            <button className="relative h-9 w-9 rounded-full hover:bg-surface-sunken flex items-center justify-center ml-auto md:ml-0">
+              <Icon name="bell" size={16} />
+            </button>
+            <div className="h-8 w-8 rounded-full bg-gold/20 text-gold flex items-center justify-center text-xs font-semibold">
+              {ADMIN.name[0]}
+            </div>
+          </div>
+        </header>
+        <main className="p-4 md:p-6 max-w-[1400px]">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// ADMIN — DASHBOARD
+// ============================================================================
+function AdminDashboard() {
+  const { orders, conversations } = useSession();
+  const completed = orders.filter((o) => o.paymentStatus === 'SUCCESS');
+  const revenue = completed.reduce((s, o) => s + o.total, 0);
+  const pendingOrders = orders.filter((o) => !['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(o.status)).length;
+  const openTickets = conversations.filter((c) => !['RESOLVED', 'CLOSED'].includes(c.status)).length;
+  const lowStock = PRODUCTS.filter((p) => p.stock > 0 && p.stock < 10).length;
+
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i); d.setHours(0, 0, 0, 0);
+    const end = new Date(d.getTime() + 86400000);
+    const dayTotal = completed
+      .filter((o) => { const t = new Date(o.createdAt); return t >= d && t < end; })
+      .reduce((s, o) => s + o.total, 0);
+    days.push({ label: d.toLocaleDateString('en-NG', { weekday: 'short' }), value: dayTotal });
+  }
+  const maxVal = Math.max(...days.map((d) => d.value), 1);
+
+  const stats = [
+    { label: 'Revenue', value: formatNGN(revenue), icon: 'dollar', accent: true },
+    { label: 'Orders', value: orders.length.toString(), icon: 'bag' },
+    { label: 'Customers', value: '1', icon: 'users' },
+    { label: 'Products', value: PRODUCTS.length.toString(), icon: 'package' },
+    { label: 'Pending orders', value: pendingOrders.toString(), icon: 'alert' },
+    { label: 'Open tickets', value: openTickets.toString(), icon: 'message' },
+    { label: 'Low stock', value: lowStock.toString(), icon: 'alert' },
+    { label: 'Total sales', value: completed.length.toString(), icon: 'barChart' },
+  ];
+
+  return (
+    <AdminLayout active="/admin">
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {stats.map((s) => (
+            <div key={s.label} className={cn('p-4 md:p-5 rounded-2xl border', s.accent ? 'bg-ink text-white border-ink' : 'bg-white border-line')}>
+              <div className="flex items-start justify-between gap-2">
+                <p className={cn('text-xs font-medium', s.accent ? 'text-white/60' : 'text-zinc-500')}>{s.label}</p>
+                <Icon name={s.icon} size={16} className={s.accent ? 'text-gold' : 'text-zinc-400'} />
+              </div>
+              <p className="text-2xl md:text-3xl font-semibold mt-2">{s.value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="p-4 md:p-6 rounded-2xl bg-white border border-line">
+          <h2 className="text-base font-semibold mb-4">Revenue (last 7 days)</h2>
+          <div className="flex items-end justify-between gap-2 h-48">
+            {days.map((d, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center gap-2">
+                <div className="w-full flex-1 flex items-end">
+                  <div className="w-full bg-gold rounded-t-lg transition-all hover:bg-gold-600"
+                    style={{ height: `${(d.value / maxVal) * 100}%`, minHeight: d.value > 0 ? '4px' : '2px', opacity: d.value > 0 ? 1 : 0.15 }} />
+                </div>
+                <span className="text-[10px] text-zinc-500">{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-4 md:p-6 rounded-2xl bg-white border border-line">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold">Recent orders</h2>
+            <Link to="/admin/orders" className="text-sm text-gold">See all</Link>
+          </div>
+          <div className="overflow-x-auto -mx-4 md:mx-0">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-zinc-500 uppercase tracking-wider border-b border-line">
+                  <th className="text-left font-medium py-2 px-4 md:px-0">Order</th>
+                  <th className="text-left font-medium py-2 hidden md:table-cell">Customer</th>
+                  <th className="text-left font-medium py-2">Total</th>
+                  <th className="text-left font-medium py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.slice(0, 5).map((o) => (
+                  <tr key={o.id} className="border-b border-line last:border-0">
+                    <td className="py-2.5 px-4 md:px-0 font-mono text-xs">
+                      <Link to={`/orders/${o.orderNumber}`} className="hover:text-gold">{o.orderNumber}</Link>
+                    </td>
+                    <td className="py-2.5 hidden md:table-cell">{o.customer?.name ?? '—'}</td>
+                    <td className="py-2.5">{formatNGN(o.total)}</td>
+                    <td className="py-2.5">
+                      <Badge variant={o.status === 'DELIVERED' ? 'success' : o.status === 'CANCELLED' ? 'danger' : 'gold'}>
+                        {o.status.replace(/_/g, ' ')}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}
+
+// ============================================================================
+// ADMIN — SUPPORT INBOX
+// ============================================================================
+function AdminSupport() {
+  const { conversations } = useSession();
+  const [filter, setFilter] = useState(null);
+  const filtered = filter ? conversations.filter((c) => c.status === filter) : conversations;
+
+  const filters = [
+    { key: null, label: 'All' },
+    { key: 'OPEN', label: 'Open' },
+    { key: 'IN_PROGRESS', label: 'In progress' },
+    { key: 'RESOLVED', label: 'Resolved' },
+    { key: 'CLOSED', label: 'Closed' },
+  ];
+
+  return (
+    <AdminLayout active="/admin/support">
+      <div className="space-y-4">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+          {filters.map((f) => (
+            <button key={f.label} onClick={() => setFilter(f.key)}
+              className={cn('shrink-0 h-9 px-4 rounded-full text-sm font-medium transition',
+                filter === f.key ? 'bg-ink text-white' : 'bg-white border border-line hover:bg-surface-sunken')}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="rounded-2xl bg-white border border-line overflow-hidden">
+          {filtered.length === 0 ? (
+            <div className="p-12 text-center text-sm text-zinc-500">No conversations found</div>
+          ) : (
+            <ul className="divide-y divide-line">
+              {filtered.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/admin/support/${c.id}`} className="block p-4 hover:bg-surface-muted transition">
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-full bg-gold-50 text-gold flex items-center justify-center text-sm font-semibold shrink-0">
+                        {c.customer?.name?.charAt(0).toUpperCase() ?? '?'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-medium truncate">{c.customer?.name ?? 'Customer'}</p>
+                          <span className="text-xs text-zinc-400">·</span>
+                          <p className="text-xs text-zinc-500 font-mono">{c.conversationNumber}</p>
+                          {c.unreadForAdmin > 0 && (
+                            <span className="ml-auto w-5 h-5 rounded-full bg-gold text-white text-[10px] flex items-center justify-center font-bold">
+                              {c.unreadForAdmin}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-zinc-700 mt-0.5 truncate">{c.subject}</p>
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          <Badge variant={c.status === 'OPEN' ? 'gold' : c.status === 'RESOLVED' ? 'success' : 'info'}>
+                            {c.status.replace(/_/g, ' ')}
+                          </Badge>
+                          <span className="text-xs text-zinc-400">{relTime(c.lastMessageAt)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}
+
+function AdminConversation({ id }) {
+  const { conversations, orders, setConversations } = useSession();
+  const conv = conversations.find((c) => c.id === id);
+  const toast = useToast();
+  if (!conv) return <AdminLayout active="/admin/support"><div className="text-center text-zinc-500 py-12">Conversation not found.</div></AdminLayout>;
+
+  const setStatus = (status) => {
+    setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, status } : c));
+    toast.success(`Marked as ${status.replace(/_/g, ' ').toLowerCase()}`);
+  };
+
+  const related = orders.find((o) => conv.subject?.includes(o.orderNumber));
+
+  return (
+    <AdminLayout active="/admin/support">
+      <div className="grid lg:grid-cols-[1fr_320px] gap-4">
+        <div>
+          <Link to="/admin/support" className="text-xs text-zinc-500 hover:text-ink">← Back to inbox</Link>
+          <div className="mt-2 mb-4 flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <p className="text-xs text-zinc-500 font-mono">{conv.conversationNumber}</p>
+              <h1 className="text-lg font-semibold">{conv.subject}</h1>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <select value={conv.status} onChange={(e) => setStatus(e.target.value)}
+                className="h-9 px-3 rounded-lg border border-line bg-white text-sm">
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="WAITING_CUSTOMER">Waiting Customer</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+              <Badge variant="danger">{conv.priority}</Badge>
+            </div>
+          </div>
+          <ChatWindow key={id} conversationId={id} viewerKind="ADMIN" />
+        </div>
+        <aside className="space-y-4">
+          <div className="p-4 rounded-2xl bg-white border border-line">
+            <h3 className="text-sm font-semibold mb-2">Customer</h3>
+            <p className="text-sm font-medium">{conv.customer?.name}</p>
+            <p className="text-xs text-zinc-500">{conv.customer?.email}</p>
+          </div>
+          {related && (
+            <div className="p-4 rounded-2xl bg-white border border-line">
+              <h3 className="text-sm font-semibold mb-2">Related order</h3>
+              <Link to={`/orders/${related.orderNumber}`} className="block text-sm hover:text-gold">
+                <p className="font-mono text-xs">{related.orderNumber}</p>
+                <p className="text-xs text-zinc-500 mt-1">{formatNGN(related.total)} · {related.status}</p>
+              </Link>
+            </div>
+          )}
+          <div className="p-4 rounded-2xl bg-white border border-line">
+            <h3 className="text-sm font-semibold mb-2">Quick actions</h3>
+            <div className="space-y-1.5">
+              <button onClick={() => setStatus('RESOLVED')} className="w-full text-left text-xs px-2 py-1.5 rounded hover:bg-surface-sunken">✓ Mark resolved</button>
+              <button onClick={() => setStatus('CLOSED')} className="w-full text-left text-xs px-2 py-1.5 rounded hover:bg-surface-sunken">✕ Close ticket</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </AdminLayout>
+  );
+}
+
+// ============================================================================
+// ADMIN — ORDERS
+// ============================================================================
+function AdminOrders() {
+  const { orders, setOrders } = useSession();
+  const toast = useToast();
+  const [selected, setSelected] = useState(null);
+
+  const updateStatus = (order, status) => {
+    setOrders((prev) => prev.map((o) => o.id === order.id
+      ? { ...o, status, timeline: [...o.timeline, { status, at: new Date().toISOString() }] }
+      : o));
+    toast.success(`Order ${order.orderNumber} marked ${status.replace(/_/g, ' ').toLowerCase()}`);
+  };
+
+  return (
+    <AdminLayout active="/admin/orders">
+      <div className="rounded-2xl bg-white border border-line overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-zinc-500 uppercase tracking-wider border-b border-line bg-surface-muted">
+                <th className="text-left font-medium py-3 px-4">Order</th>
+                <th className="text-left font-medium py-3 px-4 hidden md:table-cell">Customer</th>
+                <th className="text-left font-medium py-3 px-4">Total</th>
+                <th className="text-left font-medium py-3 px-4 hidden lg:table-cell">Payment</th>
+                <th className="text-left font-medium py-3 px-4">Status</th>
+                <th className="text-left font-medium py-3 px-4">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id} className="border-b border-line last:border-0 hover:bg-surface-muted">
+                  <td className="py-3 px-4 font-mono text-xs">
+                    <Link to={`/orders/${o.orderNumber}`} className="hover:text-gold">{o.orderNumber}</Link>
+                  </td>
+                  <td className="py-3 px-4 hidden md:table-cell">{o.customer?.name ?? '—'}</td>
+                  <td className="py-3 px-4 font-medium">{formatNGN(o.total)}</td>
+                  <td className="py-3 px-4 hidden lg:table-cell">
+                    <Badge variant={o.paymentStatus === 'SUCCESS' ? 'success' : 'warning'}>{o.paymentStatus}</Badge>
+                  </td>
+                  <td className="py-3 px-4">
+                    <select value={o.status} onChange={(e) => updateStatus(o, e.target.value)}
+                      className="h-8 px-2 rounded-lg border border-line bg-white text-xs">
+                      <option value="PENDING">Pending</option>
+                      <option value="PAID">Paid</option>
+                      <option value="PROCESSING">Processing</option>
+                      <option value="READY_FOR_DISPATCH">Ready for dispatch</option>
+                      <option value="SHIPPED">Shipped</option>
+                      <option value="DELIVERED">Delivered</option>
+                      <option value="CANCELLED">Cancelled</option>
+                    </select>
+                  </td>
+                  <td className="py-3 px-4">
+                    <button onClick={() => setSelected(o)} className="text-xs text-gold hover:underline">View</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setSelected(null)}>
+          <div className="bg-white rounded-2xl p-5 max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-semibold">{selected.orderNumber}</h3>
+              <button onClick={() => setSelected(null)}><Icon name="x" size={18} /></button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <p><span className="text-zinc-500">Customer:</span> {selected.customer.name}</p>
+              <p><span className="text-zinc-500">Email:</span> {selected.customer.email}</p>
+              <p><span className="text-zinc-500">Phone:</span> {selected.customer.phone}</p>
+              <p><span className="text-zinc-500">Address:</span> {selected.deliveryAddress.street}, {selected.deliveryAddress.city}, {selected.deliveryAddress.state}</p>
+              <div className="pt-2 border-t border-line">
+                {selected.items.map((it, i) => (
+                  <p key={i}>{it.quantity}× {it.name} — {formatNGN(it.price * it.quantity)}</p>
+                ))}
+              </div>
+              <p className="pt-2 border-t border-line font-semibold">Total: {formatNGN(selected.total)}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </AdminLayout>
+  );
+}
+
+// ============================================================================
+// ADMIN — PRODUCTS
+// ============================================================================
+function AdminProducts() {
+  return (
+    <AdminLayout active="/admin/products">
+      <div className="rounded-2xl bg-white border border-line overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-xs text-zinc-500 uppercase tracking-wider border-b border-line bg-surface-muted">
+              <th className="text-left font-medium py-3 px-4">Product</th>
+              <th className="text-left font-medium py-3 px-4 hidden md:table-cell">SKU</th>
+              <th className="text-left font-medium py-3 px-4">Price</th>
+              <th className="text-left font-medium py-3 px-4">Stock</th>
+              <th className="text-left font-medium py-3 px-4">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PRODUCTS.map((p) => (
+              <tr key={p.id} className="border-b border-line last:border-0 hover:bg-surface-muted">
+                <td className="py-3 px-4">
+                  <div className="flex items-center gap-2">
+                    <img src={p.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover bg-surface-sunken" />
+                    <span className="font-medium text-sm">{p.name}</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4 hidden md:table-cell font-mono text-xs">{p.id.toUpperCase()}-{p.slug.slice(0, 6)}</td>
+                <td className="py-3 px-4">{formatNGN(p.price)}</td>
+                <td className="py-3 px-4">{p.stock}</td>
+                <td className="py-3 px-4">
+                  <Badge variant={p.stock === 0 ? 'danger' : p.stock < 10 ? 'warning' : 'success'}>
+                    {p.stock === 0 ? 'Out' : p.stock < 10 ? 'Low' : 'In stock'}
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </AdminLayout>
+  );
+}
+
+// ============================================================================
+// APP ROUTER — key props force remount on route param change
+// ============================================================================
+function App() {
+  const route = useRoute();
+
+  const [path, queryStr] = route.split('?');
+  const query = new URLSearchParams(queryStr || '');
+  const parts = path.split('/').filter(Boolean);
+
+  let page;
+
+  if (parts.length === 0 || (parts.length === 1 && parts[0] === '')) page = <HomePage />;
+  else if (parts[0] === 'category') page = (
+    <CategoryPage
+      key={`cat-${parts[1] || 'all'}-${query.get('q') || ''}`}
+      slug={parts[1] || 'all'}
+      query={query.get('q')}
+    />
+  );
+  else if (parts[0] === 'categories') page = <CategoryPage key="categories-all" slug="all" query="" />;
+  else if (parts[0] === 'product') page = <ProductPage key={`prod-${parts[1]}`} slug={parts[1]} />;
+  else if (parts[0] === 'cart') page = <CartPage />;
+  else if (parts[0] === 'checkout') page = <CheckoutPage />;
+  else if (parts[0] === 'orders') page = <OrderTrackingPage orderNumber={parts[1]} />;
+  else if (parts[0] === 'account') page = <AccountPage />;
+  else if (parts[0] === 'wishlist') page = (
+    <StoreLayout active="/wishlist">
+      <div className="max-w-md mx-auto text-center px-4 py-20">
+        <Icon name="heart" size={40} className="mx-auto text-zinc-300" />
+        <h1 className="text-xl font-semibold mt-4">Your wishlist is empty</h1>
+        <p className="text-sm text-zinc-500 mt-2">Tap the heart on any product to save it here.</p>
+        <Link to="/"><Button variant="gold" size="pill" className="mt-6">Browse products</Button></Link>
+      </div>
+    </StoreLayout>
+  );
+  else if (parts[0] === 'support' && parts[1] === 'chat') page = <ChatPage key={`chat-${parts[2]}`} conversationId={parts[2]} />;
+  else if (parts[0] === 'support') page = <SupportPage />;
+
+  else if (parts[0] === 'admin' && parts[1] === 'login') page = <AdminLoginPage />;
+  else if (parts[0] === 'admin' && parts[1] === 'otp') page = <AdminOtpPage />;
+  else if (parts[0] === 'admin' && parts[1] === 'support' && parts[2]) page = <AdminConversation key={`aconv-${parts[2]}`} id={parts[2]} />;
+  else if (parts[0] === 'admin' && parts[1] === 'support') page = <AdminSupport />;
+  else if (parts[0] === 'admin' && parts[1] === 'orders') page = <AdminOrders />;
+  else if (parts[0] === 'admin' && parts[1] === 'products') page = <AdminProducts />;
+  else if (parts[0] === 'admin' && (parts.length === 1 || parts[1] === '')) page = <AdminDashboard />;
+  else if (parts[0] === 'admin') page = <AdminLayout active={path}><div className="p-12 text-center text-zinc-500">Coming soon</div></AdminLayout>;
+
+  else page = <StoreLayout active="/"><div className="p-12 text-center text-zinc-500">Page not found</div></StoreLayout>;
+
+  return page;
+}
+
+// ============================================================================
+// MOUNT
+// ============================================================================
+function Root() {
+  return (
+    <ToastProvider>
+      <SessionProvider>
+        <CartProvider>
+          <App />
+        </CartProvider>
+      </SessionProvider>
+    </ToastProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root />);
+</script>
+</body>
+</html>
