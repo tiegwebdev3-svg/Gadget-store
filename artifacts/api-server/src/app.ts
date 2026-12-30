@@ -7,6 +7,7 @@ import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import clerkWebhook from "./routes/clerkWebhook";
 import { logger } from "./lib/logger";
 import {
   CLERK_PROXY_PATH,
@@ -35,6 +36,8 @@ app.use(
     },
   }),
 );
+// Needs the raw body, so it sits ahead of the JSON parser.
+app.use("/api/webhooks/clerk", clerkWebhook);
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 // Without Clerk keys the shop still runs; admin routes answer 503.
 if (process.env.CLERK_SECRET_KEY && process.env.CLERK_PUBLISHABLE_KEY) {
